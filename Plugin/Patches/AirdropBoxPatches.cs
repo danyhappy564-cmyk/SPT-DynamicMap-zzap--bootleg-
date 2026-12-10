@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using EFT.Airdrop;
 using EFT.SynchronizableObjects;
-using SPT.Reflection.Patching;
 using HarmonyLib;
 
 namespace DynamicMaps.Patches
@@ -29,10 +28,11 @@ namespace DynamicMaps.Patches
         [PatchPostfix]
         public static void PatchPostfix(ClientAirDrop __instance)
         {
-            if (__instance != null && !Airdrops.Contains(__instance._syncObject))
+            var airdrop = __instance?._syncObject;
+            if (airdrop != null && !Airdrops.Exists(known => Il2.Same(known, airdrop)))
             {
-                Airdrops.Add(__instance._syncObject);
-                OnAirdropLanded?.Invoke(__instance._syncObject);
+                Airdrops.Add(airdrop);
+                OnAirdropLanded?.Invoke(airdrop);
             }
         }
 

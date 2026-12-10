@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
@@ -86,7 +85,15 @@ namespace DynamicMaps.DynamicMarkers
         }
 
         private MapView _lastMapView;
-        private Dictionary<Player, PlayerMapMarker> _playerMarkers = [];
+        private GameKeyTable<Player, PlayerMapMarker> _playerMarkers = new();
+
+        // one converted delegate, the game can only remove the same object it was given
+        private readonly Il2CppSystem.Action<IPlayer> _onPersonAdd;
+
+        public OtherPlayersMarkerProvider()
+        {
+            _onPersonAdd = new Action<IPlayer>(TryAddMarker);
+        }
 
         public void OnShowInRaid(MapView map)
         {
@@ -96,7 +103,7 @@ namespace DynamicMaps.DynamicMarkers
             RemoveNonActivePlayers();
 
             // register to event to get all the new ones while map is showing
-            Singleton<GameWorld>.Instance.OnPersonAdd += TryAddMarker;
+            Singleton<GameWorld>.Instance.add_OnPersonAdd(_onPersonAdd);
 
             // register to events to get when players die
             GameWorldUnregisterPlayerPatch.OnUnregisterPlayer += OnUnregisterPlayer;
@@ -105,8 +112,8 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnHideInRaid(MapView map)
         {
-            // unregister from events while map isn't showing
-            Singleton<GameWorld>.Instance.OnPersonAdd -= TryAddMarker;
+            // unregister from events while map isn't showing (leaving the raid hides it too, the world may be gone by then)
+            Singleton<GameWorld>.Instance?.remove_OnPersonAdd(_onPersonAdd);
             GameWorldUnregisterPlayerPatch.OnUnregisterPlayer -= OnUnregisterPlayer;
             PlayerOnDeadPatch.OnDead -= TryRemoveMarker;
         }
@@ -117,7 +124,7 @@ namespace DynamicMaps.DynamicMarkers
             var gameWorld = Singleton<GameWorld>.Instance;
             if (gameWorld is not null)
             {
-                gameWorld.OnPersonAdd -= TryAddMarker;
+                gameWorld.remove_OnPersonAdd(_onPersonAdd);
             }
 
             GameWorldUnregisterPlayerPatch.OnUnregisterPlayer -= OnUnregisterPlayer;
@@ -130,7 +137,7 @@ namespace DynamicMaps.DynamicMarkers
         {
             _lastMapView = map;
 
-            foreach (var player in _playerMarkers.Keys.ToList())
+            foreach (var player in _playerMarkers.Keys)
             {
                 TryRemoveMarker(player);
                 TryAddMarker(player);
@@ -143,7 +150,7 @@ namespace DynamicMaps.DynamicMarkers
             var gameWorld = Singleton<GameWorld>.Instance;
             if (gameWorld is not null)
             {
-                gameWorld.OnPersonAdd -= TryAddMarker;
+                gameWorld.remove_OnPersonAdd(_onPersonAdd);
             }
 
             GameWorldUnregisterPlayerPatch.OnUnregisterPlayer -= OnUnregisterPlayer;
@@ -154,7 +161,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void TryRemoveMarkers()
         {
-            foreach (var player in _playerMarkers.Keys.ToList())
+            foreach (var player in _playerMarkers.Keys)
             {
                 TryRemoveMarker(player);
             }
@@ -184,7 +191,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void OnUnregisterPlayer(IPlayer iPlayer)
         {
-            var player = iPlayer as Player;
+            var player = Il2.As<Player>(iPlayer);
             if (player is null)
             {
                 return;
@@ -195,10 +202,15 @@ namespace DynamicMaps.DynamicMarkers
 
         private void RemoveNonActivePlayers()
         {
-            var alivePlayers = new HashSet<Player>(Singleton<GameWorld>.Instance.AllAlivePlayersList);
-            foreach (var player in _playerMarkers.Keys.ToList())
+            var alivePlayers = new GameKeyTable<Player, bool>();
+            foreach (var alive in Singleton<GameWorld>.Instance.AllAlivePlayersList)
             {
-                if (player.HasCorpse() || !alivePlayers.Contains(player))
+                alivePlayers.Set(alive, true);
+            }
+
+            foreach (var player in _playerMarkers.Keys)
+            {
+                if (player.HasCorpse() || !alivePlayers.ContainsKey(player))
                 {
                     TryRemoveMarker(player);
                 }
@@ -209,18 +221,18 @@ namespace DynamicMaps.DynamicMarkers
         {
             if (!GameUtils.IsInRaid()) return;
 
-            foreach (var player in _playerMarkers.ToArray())
+            foreach (var player in _playerMarkers.Keys)
             {
-                if (player.Key.IsYourPlayer) continue;
-                
-                TryRemoveMarker(player.Key);
-                TryAddMarker(player.Key);
+                if (player.IsYourPlayer) continue;
+
+                TryRemoveMarker(player);
+                TryAddMarker(player);
             }
         }
         
         private void TryAddMarker(IPlayer iPlayer)
         {
-            var player = iPlayer as Player;
+            var player = Il2.As<Player>(iPlayer);
             if (player is null || player.IsHeadlessClient())
             {
                 return;
@@ -276,7 +288,7 @@ namespace DynamicMaps.DynamicMarkers
             _playerMarkers[player] = marker;
         }
 
-        // zzap v2: RUAF, Black Division, Raiders, ... are Savage side, so they used to get the Scav color
+        // zzap v2: Russian forces, Black Division, Raiders, ... are Savage side, so they used to get the Scav color
         private static Color GetScavSideColor(Player player)
         {
             if (!Settings.ColorBotsByFaction.Value) return Settings.ScavColor.Value;
@@ -288,7 +300,6 @@ namespace DynamicMaps.DynamicMarkers
                 case GameUtils.BotFaction.Rogue: return Settings.RogueColor.Value;
                 case GameUtils.BotFaction.Cultist: return Settings.CultistColor.Value;
                 case GameUtils.BotFaction.Ruaf: return Settings.RuafColor.Value;
-                case GameUtils.BotFaction.RuafRemnant: return Settings.RuafRemnantColor.Value;
                 case GameUtils.BotFaction.BlackDiv: return Settings.BlackDivColor.Value;
                 case GameUtils.BotFaction.Civilian: return Settings.CivilianColor.Value;
                 default: return Settings.ScavColor.Value;
@@ -297,7 +308,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void RemoveDisabledMarkers()
         {
-            foreach (var player in _playerMarkers.Keys.ToList())
+            foreach (var player in _playerMarkers.Keys)
             {
                 var marker = _playerMarkers[player];
                 if (!ShouldShowCategory(marker.Category))

@@ -1,11 +1,10 @@
 {
-  "DisplayName": "Lighthouse (Rework)",
+  "DisplayName": "Lighthouse",
   "Author": "ZZAP",
   "AuthorLink": "https://github.com/danyhappy564-cmyk/SPT-DynamicMap-zzap--bootleg-",
   "MapInternalNames": [
     "Lighthouse"
   ],
-  "Variant": "backport",
   "CoordinateRotation": 180,
   "Bounds": {
     "Min": {

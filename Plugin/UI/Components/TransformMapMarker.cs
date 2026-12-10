@@ -1,5 +1,7 @@
+using System;
 using Comfort.Common;
 using DynamicMaps.Utils;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace DynamicMaps.UI.Components
@@ -9,7 +11,9 @@ namespace DynamicMaps.UI.Components
         private static float _maxCallbackTime = 0.5f;  // how often to call callback in seconds
         private static Vector2 _pivot = new Vector2(0.5f, 0.5f);
 
+        [HideFromIl2Cpp]
         public Transform FollowingTransform { get; private set; }
+        [HideFromIl2Cpp]
         public MathUtils.RotationAxis RotationAxis { get; set; } = MathUtils.RotationAxis.Y;
 
         private float _callbackTime = _maxCallbackTime;  // make sure to start with a callback
@@ -27,7 +31,7 @@ namespace DynamicMaps.UI.Components
             return marker;
         }
 
-        public TransformMapMarker()
+        public TransformMapMarker(IntPtr pointer) : base(pointer)
         {
             ImageAlphaLayerStatus[LayerStatus.Hidden] = 0.25f;
             ImageAlphaLayerStatus[LayerStatus.Underneath] = 0.25f;

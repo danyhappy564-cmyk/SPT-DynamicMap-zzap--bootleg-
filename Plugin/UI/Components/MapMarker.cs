@@ -1,16 +1,20 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DynamicMaps.Data;
 using DynamicMaps.Utils;
+using EFT.UI;
 using TMPro;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DynamicMaps.UI.Components
 {
-    public class MapMarker : MonoBehaviour, ILayerBound, IPointerEnterHandler, IPointerExitHandler
+    public class MapMarker : MonoBehaviour, ILayerBound
     {
+        public MapMarker(IntPtr pointer) : base(pointer) { }
+
         // TODO: this seems... not great?
         public static Dictionary<string, Dictionary<LayerStatus, float>> CategoryImageAlphaLayerStatus { get; protected set; }
             = new Dictionary<string, Dictionary<LayerStatus, float>>
@@ -79,21 +83,33 @@ namespace DynamicMaps.UI.Components
         private static float _markerMinFontSize = 9f;
         private static float _markerMaxFontSize = 13f;
 
+        [HideFromIl2Cpp]
         public event Action<ILayerBound> OnPositionChanged;
 
+        [HideFromIl2Cpp]
         public string Text { get; protected set; }
+        [HideFromIl2Cpp]
         public string Category { get; protected set; }
+        [HideFromIl2Cpp]
         public MapView ContainingMapView { get; set; }
 
+        [HideFromIl2Cpp]
         public Image Image { get; protected set; }
+        [HideFromIl2Cpp]
         public TextMeshProUGUI Label { get; protected set; }
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        private RectTransform _rectTransform;
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => _rectTransform ??= gameObject.GetRectTransform();
 
+        [HideFromIl2Cpp]
         public string AssociatedItemId { get; protected set; } = "";
+        [HideFromIl2Cpp]
         public bool IsDynamic { get; protected set; } = false;
+        [HideFromIl2Cpp]
         public bool ShowInRaid { get; protected set; } = true;
 
         private Vector3 _position;
+        [HideFromIl2Cpp]
         public Vector3 Position
         {
             get
@@ -108,6 +124,7 @@ namespace DynamicMaps.UI.Components
         }
 
         private float _rotation = 0f;
+        [HideFromIl2Cpp]
         public float Rotation
         {
             get
@@ -122,6 +139,7 @@ namespace DynamicMaps.UI.Components
         }
 
         private Color _color = Color.white;
+        [HideFromIl2Cpp]
         public Color Color
         {
             get
@@ -139,6 +157,7 @@ namespace DynamicMaps.UI.Components
         }
 
         private Vector2 _size = new Vector2(30f, 30f);
+        [HideFromIl2Cpp]
         public Vector2 Size
         {
             get
@@ -155,6 +174,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public Dictionary<LayerStatus, float> ImageAlphaLayerStatus { get; protected set; } = new Dictionary<LayerStatus, float>
             {
                 {LayerStatus.Hidden, 0.0f},
@@ -162,6 +182,7 @@ namespace DynamicMaps.UI.Components
                 {LayerStatus.OnTop, 1f},
                 {LayerStatus.FullReveal, 1f},
             };
+        [HideFromIl2Cpp]
         public Dictionary<LayerStatus, float> LabelAlphaLayerStatus { get; protected set; } = new Dictionary<LayerStatus, float>
             {
                 {LayerStatus.Hidden, 0.0f},
@@ -216,9 +237,7 @@ namespace DynamicMaps.UI.Components
             imageGO.GetRectTransform().pivot = new Vector2(0.5f, 0.5f);
             marker.Image = imageGO.AddComponent<Image>();
             marker.Image.raycastTarget = false;
-            marker.Image.sprite = sprite is null 
-                ? TextureUtils.GetOrLoadCachedSprite(imageRelativePath)
-                : sprite;
+            marker.Image.sprite = sprite == null ? TextureUtils.GetOrLoadCachedSprite(imageRelativePath) : sprite;
             marker.Image.type = Image.Type.Simple;
 
             // var outline = imageGO.AddComponent<Outline>();
@@ -249,19 +268,24 @@ namespace DynamicMaps.UI.Components
 
             marker.Label.gameObject.SetActive(false);
 
+            // the game's own hover component; a class made by a mod cannot receive pointer events itself
+            go.AddComponent<HoverTrigger>().Init(new Action<PointerEventData>(marker.OnPointerEnter),
+                                                 new Action<PointerEventData>(marker.OnPointerExit));
+
             return marker;
         }
 
-        protected virtual void OnEnable()
+        private void OnEnable()
         {
             TrySetOutlineAndResize();
         }
 
-        protected virtual void OnDestroy()
+        private void OnDestroy()
         {
             OnPositionChanged = null;
         }
 
+        [HideFromIl2Cpp]
         public void Move(Vector3 newPosition, bool callback = true)
         {
             RectTransform.anchoredPosition = newPosition; // vector3 to vector2 discards z
@@ -273,18 +297,21 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void SetRotation(float degreesRotation)
         {
             _rotation = degreesRotation;
             Image.gameObject.GetRectTransform().localRotation = Quaternion.Euler(0, 0, degreesRotation - _initialRotation);
         }
 
+        [HideFromIl2Cpp]
         public void MoveAndRotate(Vector3 newPosition, float rotation, bool callback = true)
         {
             Move(newPosition, callback);
             SetRotation(rotation);
         }
 
+        [HideFromIl2Cpp]
         public void HandleNewLayerStatus(LayerStatus status)
         {
             if (!ShowInRaid && GameUtils.IsInRaid())
@@ -318,7 +345,8 @@ namespace DynamicMaps.UI.Components
             gameObject.SetActive(labelAlpha > 0f || imageAlpha > 0f);
         }
 
-        public void OnPointerEnter(PointerEventData eventData)
+        [HideFromIl2Cpp]
+        private void OnPointerEnter(PointerEventData eventData)
         {
             TrySetOutlineAndResize();
 
@@ -327,12 +355,14 @@ namespace DynamicMaps.UI.Components
             HandleNewLayerStatus(LayerStatus.FullReveal);
         }
 
-        public void OnPointerExit(PointerEventData eventData)
+        [HideFromIl2Cpp]
+        private void OnPointerExit(PointerEventData eventData)
         {
             _isInFullReveal = false;
             OnPositionChanged?.Invoke(this);
         }
 
+        [HideFromIl2Cpp]
         private void TrySetOutlineAndResize()
         {
             if (_hasSetOutline || Label == null)

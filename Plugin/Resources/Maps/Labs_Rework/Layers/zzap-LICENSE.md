@@ -1,4 +1,4 @@
-작성: ZZAP. Labs_Second_Level_Rework.svg는 Shebuka(tarkov.dev) 원본 DynamicMaps Labs 2층 그림을 고친 것입니다: 보일러실 위 빈 공간을 지우고, ManimalLabs(Manimal-LabsBoiler) 설치 번들의 사무실 충돌 메시(바닥 높이 4m, 벽 5.5m 단면)에서 직접 뽑은 방 윤곽을 더했습니다. 1층·기술층 그림은 원본 Labs_TarkovDev 파일을 그대로 씁니다.
+작성: ZZAP. Labs_Second_Level_Rework.svg는 Shebuka(tarkov.dev) 원본 DynamicMaps Labs 2층 그림을 고친 것입니다: 보일러실 위 빈 공간을 지우고, ManimalLabs(Manimal-LabsBoiler) 설치 번들의 사무실 충돌 메시(바닥 높이 4m, 벽 5.5m 단면)에서 직접 뽑은 방 윤곽을 더했습니다. 1층·기술층 그림을 고친 내용은 같은 폴더의 zzap-CHANGES.md에 있습니다.
 고친 그림은 원본과 같은 CC BY-NC-SA 4.0으로 제공합니다(원본 라이선스: Shebuka-LICENSE.md). 원게임 제작자·Manimal·Shebuka가 보증하거나 승인한 것이 아닙니다.
 
 Attribution-NonCommercial-ShareAlike 4.0 International

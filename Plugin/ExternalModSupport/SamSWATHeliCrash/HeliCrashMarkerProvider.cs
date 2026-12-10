@@ -58,10 +58,9 @@ namespace DynamicMaps.ExternalModSupport.SamSWATHeliCrash
         private void TryAddMarker()
         {
             var gameWorld = Singleton<GameWorld>.Instance;
-            var HeliCrashWorldItem = gameWorld.FindItemWithWorldData("6223349b3136504a544d1608");
-            var (itemData, WorldData) = HeliCrashWorldItem.Value;
-
-            if (itemData == null){
+            var worldItem = gameWorld.FindItemWithWorldData("6223349b3136504a544d1608").Value;
+            if (worldItem?.Item1 == null)
+            {
                 return;
             }
 
@@ -70,7 +69,7 @@ namespace DynamicMaps.ExternalModSupport.SamSWATHeliCrash
                 Category = _markerCategory,
                 Color = _markerColor,
                 ImagePath = _markerImagePath,
-                Position = MathUtils.ConvertToMapPosition(WorldData.Transform),
+                Position = MathUtils.ConvertToMapPosition(worldItem.Item2.Transform),
                 Pivot = _markerPivot,
                 Text = _markerName
             };

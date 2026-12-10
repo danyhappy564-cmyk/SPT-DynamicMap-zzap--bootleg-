@@ -1,9 +1,8 @@
 {
-  "DisplayName": "Labs (Rework)",
+  "DisplayName": "Labs",
   "Author": "Tarkov.dev; ZZAP",
   "AuthorLink": "https://tarkov.dev",
-  "MapInternalNames": [ "laboratory" ],
-  "Variant": "backport",
+  "MapInternalNames": [ "laboratory", "laboratory_dark" ],
   "CoordinateRotation": 270,
   "Bounds": {
     "Min": {"x": -292, "y": -449},
@@ -13,7 +12,7 @@
   "Layers": {
     "Technical": {
       "Level": -1,
-      "ImagePath": "Maps/Labs_TarkovDev/Layers/Labs_Technical_Level.svg",
+      "ImagePath": "Maps/Labs_Rework/Layers/Labs_Technical_Level.svg",
       "TesselationIndex": 0,
       "ImageBounds": {
         "Min": {"x": -292, "y": -449},
@@ -28,7 +27,7 @@
     },
     "First Level": {
       "Level": 0,
-      "ImagePath": "Maps/Labs_TarkovDev/Layers/Labs_First_Level.svg",
+      "ImagePath": "Maps/Labs_Rework/Layers/Labs_First_Level.svg",
       "TesselationIndex": 0,
       "ImageBounds": {
         "Min": {"x": -292, "y": -449},

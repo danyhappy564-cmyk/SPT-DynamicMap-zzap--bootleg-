@@ -1,6 +1,7 @@
+using System;
 using DynamicMaps.Data;
 using DynamicMaps.Utils;
-using Unity.VectorGraphics;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace DynamicMaps.UI.Components
@@ -21,32 +22,42 @@ namespace DynamicMaps.UI.Components
 
     public class MapLayer : MonoBehaviour
     {
+        public MapLayer(IntPtr pointer) : base(pointer) { }
+
         private static float _fadeMultiplierPerLayer = 0.5f;
         private static float _defaultLevelFallbackAlpha = 0.1f;
 
+        [HideFromIl2Cpp]
         private string Name { get; set; }
-        private SVGImage Image { get; set; }
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        [HideFromIl2Cpp]
+        private MapLayerGraphic Image { get; set; }
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => gameObject.GetRectTransform();
 
+        [HideFromIl2Cpp]
         public int Level => _def.Level;
+        [HideFromIl2Cpp]
         public LayerStatus Status { get; private set; }
+        [HideFromIl2Cpp]
         public bool IsOnDefaultLevel { get; set; }
 
         private MapLayerDef _def = new MapLayerDef();
 
         public static MapLayer Create(GameObject parent, string name, MapLayerDef def, float degreesRotation)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
-            go.layer = parent.layer;
-            go.transform.SetParent(parent.transform);
-            go.ResetRectTransform();
+            var size = def.ImageBounds.Max - def.ImageBounds.Min;
+            var rotatedSize = MathUtils.GetRotatedRectangle(size, degreesRotation);
+
+            var mesh = SvgUtils.GetMesh(def, rotatedSize);
+            if (mesh == null) return null;
+
+            var go = UIUtils.CreateUIGameObject(parent, name);
+            go.AddComponent<CanvasRenderer>();
 
             var rectTransform = go.GetRectTransform();
             var layer = go.AddComponent<MapLayer>();
 
             // set layer size
-            var size = def.ImageBounds.Max - def.ImageBounds.Min;
-            var rotatedSize = MathUtils.GetRotatedRectangle(size, degreesRotation);
             rectTransform.sizeDelta = rotatedSize;
 
             // set layer offset
@@ -60,17 +71,14 @@ namespace DynamicMaps.UI.Components
             layer._def = def;
 
             // load image
-            var svgSprite = SvgUtils.GetOrLoadCachedSprite(def);
-            if (svgSprite == null) return null;
-            
-            layer.Image = go.AddComponent<SVGImage>();
+            layer.Image = go.AddComponent<MapLayerGraphic>();
             layer.Image.raycastTarget = false;
-            layer.Image.preserveAspect = false;
-            layer.Image.sprite = svgSprite;
+            layer.Image.SetMesh(mesh);
 
             return layer;
         }
 
+        [HideFromIl2Cpp]
         public bool IsCoordinateInLayer(Vector3 coordinate)
         {
             foreach (var gameBound in _def.GameBounds)
@@ -86,6 +94,7 @@ namespace DynamicMaps.UI.Components
             return false;
         }
 
+        [HideFromIl2Cpp]
         public float GetMatchingBoundVolume(Vector3 coordinate)
         {
             // a bit scuffed formatting
@@ -105,6 +114,7 @@ namespace DynamicMaps.UI.Components
             return float.MinValue;
         }
 
+        [HideFromIl2Cpp]
         public void OnTopLevelSelected(int newLevel)
         {
             Status = LayerStatus.Hidden;
@@ -134,7 +144,7 @@ namespace DynamicMaps.UI.Components
             }
 
             gameObject.SetActive(isActive);
-            Image.color = new Color(c, c, c, a);
+            Image.canvasRenderer.SetColor(new Color(c, c, c, a)); // keeps the mesh as it is
         }
     }
 }

@@ -1,110 +1,99 @@
-﻿using System;
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Linq;
+using System.Threading.Tasks;
 using DynamicMaps.Data;
-using Unity.VectorGraphics;
+using SvgTessellator = DynamicMaps.VectorGraphics.SvgTessellator;
+using SvgTriangles = DynamicMaps.VectorGraphics.SvgTriangles;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 
 namespace DynamicMaps.Utils;
+
+/// <summary>
+/// Map layer images. The game ships without Unity's SVG code, so the mod turns the SVG into triangles itself:
+/// on a background thread at game start, the Unity mesh is made when a map is opened.
+/// </summary>
 public static class SvgUtils
 {
-    private static readonly Dictionary<(string, int), Sprite> MapCache = [];
-    private static readonly Regex ViewBoxRegex = new(@"<svg[^>]*\sviewBox=""([^""]+)""", RegexOptions.Compiled);
-    private static readonly VectorUtils.TessellationOptions[] TesselationIndex =
-    [
-        new() { StepDistance = 1.5f,  MaxCordDeviation = 0.2f,  MaxTanAngleDeviation = 0.2f,  SamplingStepSize = 0.04f },
-        new() { StepDistance = 2f,  MaxCordDeviation = 0.3f,  MaxTanAngleDeviation = 0.25f, SamplingStepSize = 0.05f },
-        new() { StepDistance = 4f,  MaxCordDeviation = 0.4f,  MaxTanAngleDeviation = 0.3f,  SamplingStepSize = 0.06f },
-        new() { StepDistance = 6f,  MaxCordDeviation = 0.5f,  MaxTanAngleDeviation = 0.4f,  SamplingStepSize = 0.07f },
-        new() { StepDistance = 8f,  MaxCordDeviation = 0.6f,  MaxTanAngleDeviation = 0.5f,  SamplingStepSize = 0.08f },
-    ];
+    private static readonly ConcurrentDictionary<(string, int), Lazy<SvgTriangles>> Triangles = new();
+    private static readonly Dictionary<(string, int, Vector2), Mesh> Meshes = [];
 
-    private static Sprite LoadSvgFromPath(MapLayerDef def, string absolutePath)
+    /// <summary>Works through all map images in the background, so opening a map does not have to wait.</summary>
+    public static void Precache(IEnumerable<MapDef> mapDefs)
     {
-        var svgData = File.ReadAllText(absolutePath);
-        
-        var viewBoxRect = GetViewbox(svgData);
-        if (viewBoxRect is null)
-            return null;
-
-        using var reader = new StringReader(svgData);
-        var sceneInfo = SVGParser.ImportSVG(
-            reader,
-            ViewportOptions.OnlyApplyRootViewBox,
-            dpi: 0,
-            pixelsPerUnit: 1f,
-            windowWidth: 0,
-            windowHeight: 0);
-
-        var startIndex = Mathf.Clamp(def.TesselationIndex, 0, TesselationIndex.Length - 1);
-        for (var i = startIndex; i < TesselationIndex.Length; i++)
+        var layers = mapDefs.SelectMany(map => map.Layers.Values).ToList();
+        Task.Run(() =>
         {
-            var geometry = VectorUtils.TessellateScene(sceneInfo.Scene, TesselationIndex[i], sceneInfo.NodeOpacity);
+            var started = DateTime.UtcNow;
+            var ready = layers.Count(layer => GetTriangles(layer) != null);
+            Plugin.Log.LogInfo($"Map images ready: {ready}/{layers.Count} in {(DateTime.UtcNow - started).TotalSeconds:F1}s");
+        });
+    }
 
-            if (OverBudgetVertices(geometry))
+    /// <summary>The layer image as a mesh of the given size, null when the image is unusable. Main thread only.</summary>
+    public static Mesh GetMesh(MapLayerDef def, Vector2 size)
+    {
+        var key = (def.ImagePath, def.TesselationIndex, size);
+        if (Meshes.TryGetValue(key, out var mesh) && mesh != null)
+        {
+            return mesh;
+        }
+
+        var triangles = GetTriangles(def);
+        if (triangles == null)
+        {
+            return null;
+        }
+
+        return Meshes[key] = BuildMesh(def.ImagePath, triangles, size);
+    }
+
+    private static SvgTriangles GetTriangles(MapLayerDef def)
+    {
+        return Triangles.GetOrAdd((def.ImagePath, def.TesselationIndex), static key => new Lazy<SvgTriangles>(() => Load(key.Item1, key.Item2))).Value;
+    }
+
+    private static SvgTriangles Load(string imagePath, int firstPreset)
+    {
+        try
+        {
+            var triangles = SvgTessellator.Build(File.ReadAllText(Path.Combine(Plugin.Path, imagePath)), firstPreset);
+            if (triangles == null)
             {
-                Plugin.Log.LogWarning($"Preset {i} over budget for {absolutePath}, trying next.");
-                continue;
+                Plugin.Log.LogError($"Map image {imagePath} has no viewBox or is too detailed");
             }
 
-            var sprite = VectorUtils.BuildSprite(
-                geometry,
-                viewBoxRect.Value,
-                svgPixelsPerUnit: 1f,
-                alignment: VectorUtils.Alignment.Center,
-                customPivot: Vector2.zero,
-                gradientResolution: 32,
-                flipYAxis: true);
-
-            return sprite;
+            return triangles;
         }
-
-        return null;
-    }
-    
-    public static Sprite GetOrLoadCachedSprite(MapLayerDef def)
-    {
-        var key = (def.ImagePath, def.TesselationIndex);
-        if (MapCache.TryGetValue(key, out var sprite))
-            return sprite;
-
-        var absolutePath = Path.Combine(Plugin.Path, def.ImagePath);
-        return MapCache[key] = LoadSvgFromPath(def, absolutePath);
-    }
-    
-    private static bool OverBudgetVertices(List<VectorUtils.Geometry> geometry)
-    {
-        var verts = 0;
-        foreach (var g in geometry)
+        catch (Exception e)
         {
-            verts += g.Vertices?.Length ?? 0;
-            if (verts > 65000) return true; // zzap: Unity's mesh limit is 65000, 65500 slipped through and broke the map
+            Plugin.Log.LogError($"Map image {imagePath} could not be read: {e}");
+            return null;
         }
-
-        return false;
     }
 
-    private static Rect? GetViewbox(string svgText)
+    private static Mesh BuildMesh(string name, SvgTriangles triangles, Vector2 size)
     {
-        var match = ViewBoxRegex.Match(svgText);
-        if (!match.Success)
-            return null;
+        var count = triangles.X.Length;
+        var vertices = new Vector3[count];
+        var colors = new Color32[count];
+        for (var i = 0; i < count; i++)
+        {
+            vertices[i] = new Vector3(triangles.X[i] * size.x, triangles.Y[i] * size.y, 0f);
 
-        var parts = match.Groups[1].Value.Split([' ', '\t', '\r', '\n', ','], StringSplitOptions.RemoveEmptyEntries);
+            var color = triangles.Colors[i];
+            colors[i] = new Color32((byte)color, (byte)(color >> 8), (byte)(color >> 16), (byte)(color >> 24));
+        }
 
-        if (parts.Length != 4)
-            return null;
-
-        if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)) return null;
-        if (!float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y)) return null;
-        if (!float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var w)) return null;
-        if (!float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var h)) return null;
-
-        if (w <= 0f || h <= 0f)
-            return null;
-
-        return new Rect(x, y, w, h);
+        // the mesh outlives scene changes and the garbage collector
+        var mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave };
+        mesh.vertices = new Il2CppStructArray<Vector3>(vertices);
+        mesh.colors32 = new Il2CppStructArray<Color32>(colors);
+        mesh.triangles = new Il2CppStructArray<int>(Array.ConvertAll(triangles.Indices, index => (int)index));
+        mesh.RecalculateBounds();
+        return mesh;
     }
 }

@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-using System.Linq;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
 using DynamicMaps.Patches;
@@ -12,7 +10,7 @@ namespace DynamicMaps.DynamicMarkers;
 public class HiddenStashMarkerProvider : IDynamicMarkerProvider
 {
     private MapView _lastMapView;
-    private Dictionary<LootableContainer, MapMarker> _stashMarkers = [];
+    private GameKeyTable<LootableContainer, MapMarker> _stashMarkers = new();
     private const string _hiddenCacheImagePath = "Markers/barrel.png";
     
     public void OnShowInRaid(MapView map)
@@ -39,7 +37,7 @@ public class HiddenStashMarkerProvider : IDynamicMarkerProvider
     {
         _lastMapView = map;
 
-        foreach (var stash in _stashMarkers.Keys.ToList())
+        foreach (var stash in _stashMarkers.Keys)
         {
             TryRemoveMarker(stash);
             TryAddMarker(stash);
@@ -55,7 +53,7 @@ public class HiddenStashMarkerProvider : IDynamicMarkerProvider
     {
         if (!GameUtils.IsInRaid()) return;
 
-        foreach (var stash in _stashMarkers.Keys.ToList())
+        foreach (var stash in _stashMarkers.Keys)
         {
             TryRemoveMarker(stash);
             TryAddMarker(stash);
@@ -82,7 +80,7 @@ public class HiddenStashMarkerProvider : IDynamicMarkerProvider
 
     private void TryRemoveMarkers()
     {
-        foreach (var stash in _stashMarkers.Keys.ToList())
+        foreach (var stash in _stashMarkers.Keys)
         {
             TryRemoveMarker(stash);
         }

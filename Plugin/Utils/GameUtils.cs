@@ -1,35 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Text.RegularExpressions;
-using SPT.Reflection.Utils;
 using Comfort.Common;
 using DynamicMaps.Config;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.Vehicle;
-using HarmonyLib;
-using UnityEngine.Profiling;
+using SPTushonka.Reflection.Utils;
 
 namespace DynamicMaps.Utils
 {
     public static class GameUtils
     {
-        // reflection        
-        private static FieldInfo _playerCorpseField = AccessTools.Field(typeof(Player), "Corpse");
-        private static FieldInfo _playerLastAggressorField = AccessTools.Field(typeof(Player), "LastAggressor");
-        
-        private static Type _profileInterface = typeof(IEftSession).GetInterfaces().First(i =>
-            {
-                var properties = i.GetProperties();
-                return properties.Length == 2 &&
-                       properties.Any(p => p.Name == "Profile");
-            });
-        private static PropertyInfo _sessionProfileProperty = AccessTools.Property(_profileInterface, "Profile");
-        public static IEftSession Session => ClientAppUtils.GetMainApp().GetClientBackEndSession();
-        public static Profile PlayerProfile => _sessionProfileProperty.GetValue(Session) as Profile;
-        //
+        public static Profile PlayerProfile => PatchConstants.BackEndSession.Profile;
 
         private static HashSet<WildSpawnType> _trackedBosses = new HashSet<WildSpawnType>
         {
@@ -52,6 +35,10 @@ namespace DynamicMaps.Utils
             WildSpawnType.bossTagillaAgro,      // Tagilla Labyrinth
             WildSpawnType.bossKillaAgro,        // Killa Labyrinth
             WildSpawnType.tagillaHelperAgro,    // Tagilla Helper Labyrinth
+            WildSpawnType.bossWedge,
+            WildSpawnType.bossWedgeLab,
+            WildSpawnType.bossBullyBlackDiv,    // Reshala with Black Division guards
+            WildSpawnType.bossScourgeEventLab,
             (WildSpawnType) 199,                // Legion
             (WildSpawnType) 801,                // Punisher
         };
@@ -70,8 +57,11 @@ namespace DynamicMaps.Utils
             { "TarkovStreets", "673803448cb3819668d77b1b" },
             { "Sandbox", "6738033eb7305d3bdafe9518"},
             { "Sandbox_high", "6738033eb7305d3bdafe9518"},
-            { "Labyrinth", "68f1ad32317cc52f4c0b6fae" }
+            { "Labyrinth", "68f1ad32317cc52f4c0b6fae" },
+            { "Sandbox_start", "6738033eb7305d3bdafe9518" },
+            { "laboratory_dark", "6738034e9d22459ad7cd1b81" },
         };
+        private static string _warnedLocation;
         
         public static bool IsInRaid()
         {
@@ -115,13 +105,7 @@ namespace DynamicMaps.Utils
 
         public static string BSGLocalized(this MongoID id)
         {
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                return "";
-            }
-
-            // TODO: use reflection to get rid of this gclass reference
-            return id.ToString().Localized();
+            return id?.ToString().BSGLocalized() ?? "";
         }
         
         public static string BSGLocalized(this string id)
@@ -131,7 +115,6 @@ namespace DynamicMaps.Utils
                 return "";
             }
 
-            // TODO: use reflection to get rid of this gclass reference
             return id.Localized();
         }
 
@@ -156,7 +139,7 @@ namespace DynamicMaps.Utils
             return player.Profile.Side == EPlayerSide.Savage;
         }
 
-        // zzap v2: factions that sit on the Savage side but are not plain scavs
+        // zzap: factions that sit on the Savage side but are not plain scavs
         public enum BotFaction
         {
             None,
@@ -165,36 +148,30 @@ namespace DynamicMaps.Utils
             Rogue,
             Cultist,
             Ruaf,
-            RuafRemnant,
             BlackDiv,
             Civilian,
         }
 
-        // custom WildSpawnType values fixed by each mod's prepatcher (MoreBotsAPI)
-        private const int RuafFirstId = 848400;         // RUAF Come Home: 848400-848405
-        private const int RuafLastId = 848405;
-        private const int RuafRemnantId = 848406;       // RUAF Come Home: remnantRifleman
-        private static readonly HashSet<int> BlackDivIds = new HashSet<int>
-        {
-            848420, 848421, 848422, 848423, 848424, 848426, // Black Division (848425 is unused)
-        };
-        private const int TerminalCivilianId = 776701;  // ManimalTerminal prepatch: civilian
-
         public static BotFaction GetBotFaction(this IPlayer player)
         {
             var role = player.Profile.Info.Settings.Role;
-            var id = (int)role;
-
-            if (id >= RuafFirstId && id <= RuafLastId) return BotFaction.Ruaf;
-            if (id == RuafRemnantId) return BotFaction.RuafRemnant;
-            if (BlackDivIds.Contains(id)) return BotFaction.BlackDiv;
-            if (id == TerminalCivilianId) return BotFaction.Civilian;
-
             switch (role)
             {
+                case WildSpawnType.vsRF:
+                case WildSpawnType.vsRFSniper:
+                case WildSpawnType.vsRFFight:
+                    return BotFaction.Ruaf;
+                case WildSpawnType.blackDivision:
+                case WildSpawnType.followerBullyBlackDiv:
+                case WildSpawnType.pmcBotBlackDiv:
+                case WildSpawnType.pmcBotBlackDivSeason:
+                    return BotFaction.BlackDiv;
+                case WildSpawnType.civilian:
+                    return BotFaction.Civilian;
                 case WildSpawnType.pmcBot:
                     return BotFaction.Raider;
                 case WildSpawnType.exUsec:
+                case WildSpawnType.exUsecFree:
                     return BotFaction.Rogue;
                 case WildSpawnType.sectantWarrior:
                 case WildSpawnType.sectantPriest:
@@ -214,7 +191,7 @@ namespace DynamicMaps.Utils
 
         public static bool DidMainPlayerKill(this IPlayer player)
         {
-            var aggressor = _playerLastAggressorField.GetValue(player) as IPlayer;
+            var aggressor = Il2.As<Player>(player)?.LastAggressor;
             if (aggressor == null)
             {
                 return false;
@@ -231,7 +208,7 @@ namespace DynamicMaps.Utils
 
         public static bool DidTeammateKill(this IPlayer player)
         {
-            var aggressor = _playerLastAggressorField.GetValue(player) as IPlayer;
+            var aggressor = Il2.As<Player>(player)?.LastAggressor;
             if (aggressor == null || string.IsNullOrEmpty(aggressor.GroupId))
             {
                 return false;
@@ -254,7 +231,7 @@ namespace DynamicMaps.Utils
 
         public static bool HasCorpse(this Player player)
         {
-            return _playerCorpseField.GetValue(player) != null;
+            return player.Corpse != null;
         }
 
         public static bool IsHeadlessClient(this IPlayer player)
@@ -265,14 +242,19 @@ namespace DynamicMaps.Utils
         public static int? GetIntelLevel()
         {
             return PlayerProfile.Hideout.Areas
-                .SingleOrDefault(a => a.AreaType == EAreaType.IntelligenceCenter)?.Level;
+                .FirstOrDefault(a => a.AreaType == EAreaType.IntelligenceCenter)?.Level;
         }
 
-        public static MongoID[] GetWishListItems()
+        /// <summary>Template ids of everything on the wishlist.</summary>
+        public static HashSet<string> GetWishListItems()
         {
-            var wishList = PlayerProfile.WishlistManager.GetWishlist();
-            
-            return wishList.Keys.ToArray();
+            var ids = new HashSet<string>();
+            foreach (var id in PlayerProfile.WishlistManager.GetWishlist().Keys.ToManagedList())
+            {
+                ids.Add(id.ToString());
+            }
+
+            return ids;
         }
         
         public static bool ShouldShowMapInRaid()
@@ -284,13 +266,20 @@ namespace DynamicMaps.Utils
 
             if (!MapLookUp.TryGetValue(currentLocation, out var id))
             {
-                Plugin.Log.LogWarning($"Could not find map id for location {currentLocation} is this a new location?");
+                // asked every frame, say it once
+                if (_warnedLocation != currentLocation)
+                {
+                    _warnedLocation = currentLocation;
+                    Plugin.Log.LogWarning($"There is no map item for location {currentLocation}, the map is shown without one");
+                }
+
                 return true;
             }
                     
             var isMapInInventory = player.Inventory.Equipment
                 .GetAllItems()
-                .Any(m => m.TemplateId == id);
+                .ToManagedList()
+                .Exists(m => m.TemplateId.ToString() == id);
             
             return isMapInInventory;
         }

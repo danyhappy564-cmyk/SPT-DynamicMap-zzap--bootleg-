@@ -1,8 +1,8 @@
 using System;
 using System.Reflection;
-using SPT.Reflection.Patching;
 using DynamicMaps.Config;
 using DynamicMaps.Utils;
+using EFT.InventoryLogic;
 using EFT.UI.Map;
 using HarmonyLib;
 
@@ -12,7 +12,8 @@ namespace DynamicMaps.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(MapScreen), nameof(MapScreen.Show));
+            return AccessTools.Method(typeof(MapScreen), nameof(MapScreen.Show),
+                                      [typeof(InventoryController), typeof(CompoundItem)]);
         }
 
         [PatchPrefix]

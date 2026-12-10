@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using System.Linq;
 using Comfort.Common;
 using DynamicMaps.Config;
@@ -43,7 +43,15 @@ namespace DynamicMaps.DynamicMarkers
             }
         }
 
-        private Dictionary<ExfiltrationPoint, MapMarker> _extractMarkers = [];
+        private GameKeyTable<ExfiltrationPoint, MapMarker> _extractMarkers = new();
+
+        // one converted delegate, the game can only remove the same object it was given
+        private readonly Il2CppSystem.Action<ExfiltrationPoint, EExfiltrationStatus> _onStatusChanged;
+
+        public ExtractMarkerProvider()
+        {
+            _onStatusChanged = new Action<ExfiltrationPoint, EExfiltrationStatus>(UpdateExtractStatus);
+        }
 
         public void OnShowInRaid(MapView map)
         {
@@ -59,7 +67,7 @@ namespace DynamicMaps.DynamicMarkers
                 UpdateExtractStatus(extract, extract.Status);
 
                 // subscribe to status changes while map is shown
-                extract.OnStatusChanged += UpdateExtractStatus;
+                extract.add_OnStatusChanged(_onStatusChanged);
             }
         }
 
@@ -68,7 +76,7 @@ namespace DynamicMaps.DynamicMarkers
             // unsubscribe from updates while map is hidden
             foreach (var extract in _extractMarkers.Keys)
             {
-                extract.OnStatusChanged -= UpdateExtractStatus;
+                extract.remove_OnStatusChanged(_onStatusChanged);
             }
         }
 
@@ -79,7 +87,7 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnMapChanged(MapView map, MapDef mapDef)
         {
-            foreach (var extract in _extractMarkers.Keys.ToList())
+            foreach (var extract in _extractMarkers.Keys)
             {
                 TryRemoveMarker(extract);
                 TryAddMarker(map, extract);
@@ -96,20 +104,13 @@ namespace DynamicMaps.DynamicMarkers
             var gameWorld = Singleton<GameWorld>.Instance;
             var player = GameUtils.GetMainPlayer();
 
-            IEnumerable<ExfiltrationPoint> extracts;
-            if (GameUtils.IsScavRaid())
-            {
-                extracts = gameWorld.ExfiltrationController.ScavExfiltrationPoints
-                                .Where(p => p.isActiveAndEnabled && p.InfiltrationMatch(player));
-            }
-            else
-            {
-                extracts = gameWorld.ExfiltrationController.ExfiltrationPoints
-                                .Where(p => p.isActiveAndEnabled && p.InfiltrationMatch(player));
-            }
+            var controller = gameWorld.ExfiltrationController;
+            var extracts = GameUtils.IsScavRaid()
+                ? Enumerable.Cast<ExfiltrationPoint>(controller.ScavExfiltrationPoints)
+                : controller.ExfiltrationPoints;
 
             // add markers, only this single time
-            foreach (var extract in extracts)
+            foreach (var extract in extracts.Where(p => p.isActiveAndEnabled && p.InfiltrationMatch(player)))
             {
                 TryAddMarker(map, extract);
             }
@@ -117,7 +118,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void TryRemoveMarkers()
         {
-            foreach (var extract in _extractMarkers.Keys.ToList())
+            foreach (var extract in _extractMarkers.Keys)
             {
                 TryRemoveMarker(extract);
             }
@@ -179,7 +180,7 @@ namespace DynamicMaps.DynamicMarkers
                 return;
             }
 
-            extract.OnStatusChanged -= UpdateExtractStatus;
+            extract.remove_OnStatusChanged(_onStatusChanged);
 
             _extractMarkers[extract].ContainingMapView.RemoveMapMarker(_extractMarkers[extract]);
             _extractMarkers.Remove(extract);

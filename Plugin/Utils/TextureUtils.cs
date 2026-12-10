@@ -14,7 +14,8 @@ namespace DynamicMaps.Utils
                 return null;
 
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            tex.LoadImage(File.ReadAllBytes(absolutePath));
+            ImageConversion.LoadImage(tex, File.ReadAllBytes(absolutePath));
+            tex.hideFlags = HideFlags.HideAndDontSave; // only this cache holds it, Unity would unload it
             return tex;
         }
 
@@ -28,6 +29,7 @@ namespace DynamicMaps.Utils
             _spriteCache[path] = Sprite.Create(texture,
                                                new Rect(0f, 0f, texture.width, texture.height),
                                                new Vector2(texture.width / 2, texture.height / 2));
+            _spriteCache[path].hideFlags = HideFlags.HideAndDontSave;
 
             return _spriteCache[path];
         }

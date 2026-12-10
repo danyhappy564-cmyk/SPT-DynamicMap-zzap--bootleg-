@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
@@ -6,6 +6,7 @@ using DynamicMaps.Config;
 using DynamicMaps.Data;
 using DynamicMaps.Utils;
 using EFT;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,31 +14,50 @@ namespace DynamicMaps.UI.Components
 {
     public class MapView : MonoBehaviour
     {
+        public MapView(IntPtr pointer) : base(pointer) { }
+
         private static Vector2 _markerSize = new Vector2(30, 30);
         private static float _zoomMaxScaler = 10f;  // multiplier against zoomMin
         private static float _zoomMinScaler = 1.1f; // divider against ratio of a provided rect
 
+        [HideFromIl2Cpp]
         public event Action<int> OnLevelSelected;
 
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        private RectTransform _rectTransform;
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => _rectTransform ??= gameObject.GetRectTransform();
         private RectTransform _maskTransform;
+        [HideFromIl2Cpp]
         public MapDef CurrentMapDef { get; private set; }
+        [HideFromIl2Cpp]
         public float CoordinateRotation { get; private set; }
+        [HideFromIl2Cpp]
         public int SelectedLevel { get; private set; }
 
+        [HideFromIl2Cpp]
         public GameObject MapMarkerContainer { get; private set; }
+        [HideFromIl2Cpp]
         public GameObject MapLabelsContainer { get; private set; }
+        [HideFromIl2Cpp]
         public GameObject MapLayerContainer { get; private set; }
 
         // Zoom holders
+        [HideFromIl2Cpp]
         public float ZoomMin { get; private set; }      // set when map loaded
+        [HideFromIl2Cpp]
         public float ZoomOpen => Mathf.Clamp(ZoomMin * (CurrentMapDef?.OpenZoom ?? 1f), ZoomMin, ZoomMax);
+        [HideFromIl2Cpp]
         public float ZoomMax { get; private set; }      // set when map loaded
+        [HideFromIl2Cpp]
         public float ZoomMain { get; private set; }
+        [HideFromIl2Cpp]
         public float ZoomMini { get; private set; }
+        [HideFromIl2Cpp]
         public bool IsMiniMapActive { get; set; }
+        [HideFromIl2Cpp]
         private float ZoomCurrent => IsMiniMapActive ? ZoomMini : ZoomMain;
         
+        [HideFromIl2Cpp]
         public Vector2 MainMapPos { get; private set; } = Vector2.zero;
         
         private Vector2 _immediateMapAnchor = Vector2.zero;
@@ -85,6 +105,7 @@ namespace DynamicMaps.UI.Components
             Settings.OnZoomMiniMapChanged -= HandleZoomMiniChanged;
         }
 
+        [HideFromIl2Cpp]
         public void AddMapMarker(MapMarker marker)
         {
             if (_markers.Contains(marker))
@@ -102,6 +123,7 @@ namespace DynamicMaps.UI.Components
             _markers.Add(marker);
         }
 
+        [HideFromIl2Cpp]
         public MapMarker AddMapMarker(MapMarkerDef markerDef)
         {
             var marker = MapMarker.Create(MapMarkerContainer, markerDef, _markerSize, -CoordinateRotation, 1f/ZoomCurrent);
@@ -109,6 +131,7 @@ namespace DynamicMaps.UI.Components
             return marker;
         }
 
+        [HideFromIl2Cpp]
         public TransformMapMarker AddTransformMarker(Transform followingTransform, string name, string category, Color color,
                                                      string imagePath, Vector2 size)
         {
@@ -118,6 +141,7 @@ namespace DynamicMaps.UI.Components
             return marker;
         }
 
+        [HideFromIl2Cpp]
         public PlayerMapMarker AddPlayerMarker(IPlayer player, string category, Color color, string imagePath)
         {
             var marker = PlayerMapMarker.Create(player, MapMarkerContainer, imagePath, color, category,
@@ -126,11 +150,13 @@ namespace DynamicMaps.UI.Components
             return marker;
         }
 
+        [HideFromIl2Cpp]
         public IEnumerable<MapMarker> GetMapMarkersByCategory(string category)
         {
             return _markers.Where(m => m.Category == category);
         }
 
+        [HideFromIl2Cpp]
         public void ChangeMarkerCategoryStatus(string category, bool status)
         {
             foreach (var marker in _markers)
@@ -144,6 +170,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void ChangeMarkerPartialCategoryStatus(string partial, bool status)
         {
             foreach (var marker in _markers)
@@ -157,6 +184,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void RemoveMapMarker(MapMarker marker)
         {
             if (!_markers.Contains(marker))
@@ -171,6 +199,7 @@ namespace DynamicMaps.UI.Components
             GameObject.Destroy(marker.gameObject);
         }
 
+        [HideFromIl2Cpp]
         public void AddMapLabel(MapLabelDef labelDef)
         {
             var label = MapLabel.Create(MapLabelsContainer, labelDef, -CoordinateRotation, 1f/ZoomCurrent);
@@ -180,6 +209,7 @@ namespace DynamicMaps.UI.Components
             _labels.Add(label);
         }
 
+        [HideFromIl2Cpp]
         public void RemoveMapLabel(MapLabel label)
         {
             if (!_labels.Contains(label))
@@ -193,6 +223,7 @@ namespace DynamicMaps.UI.Components
             GameObject.Destroy(label.gameObject);
         }
 
+        [HideFromIl2Cpp]
         public void LoadMap(MapDef mapDef, RectTransform maskTransform, bool force = false)
         {
             _maskTransform = maskTransform;
@@ -256,6 +287,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void UnloadMap()
         {
             if (CurrentMapDef == null)
@@ -292,6 +324,7 @@ namespace DynamicMaps.UI.Components
             CurrentMapDef = null;
         }
 
+        [HideFromIl2Cpp]
         public void SelectTopLevel(int level)
         {
             // go through each layer and change top level
@@ -307,6 +340,7 @@ namespace DynamicMaps.UI.Components
             OnLevelSelected?.Invoke(level);
         }
 
+        [HideFromIl2Cpp]
         public void SelectLevelByCoords(Vector3 coords)
         {
             var matchingLayer = FindMatchingLayerByCoordinate(coords);
@@ -319,16 +353,19 @@ namespace DynamicMaps.UI.Components
             SelectTopLevel(matchingLayer.Level);
         }
 
+        [HideFromIl2Cpp]
         private float NormalizedToActual(float normalized)
         {
             return Mathf.Lerp(ZoomMin, ZoomMax, normalized);
         }
 
+        [HideFromIl2Cpp]
         private float ActualToNormalized(float actual)
         {
             return Mathf.InverseLerp(ZoomMin, ZoomMax, actual);
         }
         
+        [HideFromIl2Cpp]
         public void ClampToMapBounds()
         {
             if (CurrentMapDef == null || _maskTransform == null) return;
@@ -379,6 +416,7 @@ namespace DynamicMaps.UI.Components
             }
         }
         
+        [HideFromIl2Cpp]
         public void SetMinMaxZoom(RectTransform parentTransform)
         {
             // set zoom min and max based on size of map and size of mask
@@ -400,6 +438,7 @@ namespace DynamicMaps.UI.Components
             ShiftMapToCoordinate(midpoint, 0, false);
         }
 
+        [HideFromIl2Cpp]
         public void SetMapZoom(float zoomNew, float tweenTime, bool updateMainZoom = true, bool updateMiniZoom = false)
         {
             zoomNew = Mathf.Clamp(zoomNew, ZoomMin, ZoomMax);
@@ -429,6 +468,7 @@ namespace DynamicMaps.UI.Components
         private bool _zoomDirty;
         private float _zoomChangedAt;
 
+        [HideFromIl2Cpp]
         private void MarkZoomDirty()
         {
             _zoomDirty = true;
@@ -443,6 +483,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void FlushZoom()
         {
             if (!_zoomDirty)
@@ -455,16 +496,19 @@ namespace DynamicMaps.UI.Components
             Settings.ZoomMiniMap.Value = ActualToNormalized(ZoomMini);
         }
 
+        [HideFromIl2Cpp]
         public void ApplyMainMapZoom()
         {
             ApplyZoom(ZoomMain, 0f);
         }
         
+        [HideFromIl2Cpp]
         public void ApplyMiniMapZoom()
         {
             ApplyZoom(ZoomMini, 0f);
         }
         
+        [HideFromIl2Cpp]
         private void ApplyZoom(float zoom, float tweenTime)
         {
             zoom = Mathf.Clamp(zoom, ZoomMin, ZoomMax);
@@ -478,7 +522,7 @@ namespace DynamicMaps.UI.Components
             {
                 RectTransform.localScale = mapScale;
                 foreach (var marker in _markers)
-                    marker.GetRectTransform().localScale = childScale;
+                    marker.RectTransform.localScale = childScale;
                 foreach (var label in _labels)
                     label.GetRectTransform().localScale = childScale;
                 return;
@@ -487,11 +531,12 @@ namespace DynamicMaps.UI.Components
             RectTransform.DOScale(mapScale, tweenTime);
 
             foreach (var marker in _markers)
-                marker.GetRectTransform().DOScale(childScale, tweenTime);
+                marker.RectTransform.DOScale(childScale, tweenTime);
             foreach (var label in _labels)
                 label.GetRectTransform().DOScale(childScale, tweenTime);
         }
         
+        [HideFromIl2Cpp]
         private void HandleZoomMainChanged(float normalized)
         {
             var actual = NormalizedToActual(normalized);
@@ -503,6 +548,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         private void HandleZoomMiniChanged(float normalized)
         {
             var actual = NormalizedToActual(normalized);
@@ -514,6 +560,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public void IncrementalZoomInto(float zoomDelta, Vector2 rectPoint, float zoomTweenTime)
         {
             CancelPositionTween();
@@ -527,6 +574,7 @@ namespace DynamicMaps.UI.Components
             SetMapZoom(zoomNew, zoomTweenTime);
         }
         
+        [HideFromIl2Cpp]
         public void IncrementalZoomIntoMiniMap(float zoomDelta, Vector2 rectPoint, float zoomTweenTime)
         {
             CancelPositionTween();
@@ -540,12 +588,14 @@ namespace DynamicMaps.UI.Components
             SetMapZoom(zoomNew, zoomTweenTime, false, true);
         }
         
+        [HideFromIl2Cpp]
         public void CancelPositionTween()
         {
             DOTween.Kill(RectTransform, true);
             _immediateMapAnchor = RectTransform.anchoredPosition;
         }
 
+        [HideFromIl2Cpp]
         public void ShiftMap(Vector2 shift, float tweenTime, bool isMini)
         {
             if (shift == Vector2.zero)
@@ -576,12 +626,14 @@ namespace DynamicMaps.UI.Components
             RectTransform.DOAnchorPos(_immediateMapAnchor, tweenTime);
         }
 
+        [HideFromIl2Cpp]
         public void SetMapPos(Vector2 pos, float tweenTime)
         {
             MainMapPos = pos;
             RectTransform.DOAnchorPos(pos, tweenTime);
         }
         
+        [HideFromIl2Cpp]
         public void ShiftMapToCoordinate(Vector2 coord, float tweenTime, bool isMini)
         {
             var rotatedCoord = MathUtils.GetRotatedVector2(coord, CoordinateRotation);
@@ -589,6 +641,7 @@ namespace DynamicMaps.UI.Components
             ShiftMap((-rotatedCoord - currentCenter) * ZoomCurrent, tweenTime, isMini);
         }
 
+        [HideFromIl2Cpp]
         public void ShiftMapToPlayer(Vector2 coord, float tweenTime, bool isMini)
         {
             var rotatedCoord = MathUtils.GetRotatedVector2(coord, CoordinateRotation);
@@ -596,6 +649,7 @@ namespace DynamicMaps.UI.Components
             ShiftMap((-rotatedCoord - currentCenter) * ZoomMain, tweenTime, isMini);
         }
 
+        [HideFromIl2Cpp]
         public void ScaledShiftMap(Vector2 shiftIncrements, float incrementScale, bool isMini)
         {
             var smallestDimension = Mathf.Min(CurrentMapDef.Bounds.Max.x - CurrentMapDef.Bounds.Min.x,
@@ -605,6 +659,7 @@ namespace DynamicMaps.UI.Components
             ShiftMap(shiftIncrements * incrementSize, 0, isMini);
         }
 
+        [HideFromIl2Cpp]
         private MapLayer FindMatchingLayerByCoordinate(Vector3 coordinate)
         {
             // if multiple matching, use the one with the lowest bound volume
@@ -629,6 +684,7 @@ namespace DynamicMaps.UI.Components
             return best;
         }
 
+        [HideFromIl2Cpp]
         private void UpdateLayerBound(ILayerBound bound)
         {
             var layer = FindMatchingLayerByCoordinate(bound.Position);
@@ -638,6 +694,7 @@ namespace DynamicMaps.UI.Components
             bound.HandleNewLayerStatus(layer.Status);
         }
 
+        [HideFromIl2Cpp]
         private void UpdateLayerStatus()
         {
             foreach (var marker in _markers)

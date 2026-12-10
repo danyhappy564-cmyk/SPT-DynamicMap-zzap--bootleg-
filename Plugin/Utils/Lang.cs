@@ -5,7 +5,6 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Comfort.Common;
 using EFT.Settings;
-using Newtonsoft.Json;
 
 namespace DynamicMaps.Utils
 {
@@ -106,7 +105,7 @@ namespace DynamicMaps.Utils
 
         private static bool IsWindowsKorean()
         {
-            // Unity's Mono reports the invariant culture even on Korean Windows, so ask Windows directly
+            // the .NET culture can be overridden or invariant, so ask Windows directly
             try
             {
                 if ((GetUserDefaultUILanguage() & 0x3FF) == LangKorean || (GetUserDefaultLangID() & 0x3FF) == LangKorean)
@@ -140,7 +139,7 @@ namespace DynamicMaps.Utils
 
             try
             {
-                var table = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(path));
+                var table = Json.Read<Dictionary<string, string>>(File.ReadAllText(path));
                 if (table != null)
                 {
                     _mapTextKo = new Dictionary<string, string>(table, StringComparer.OrdinalIgnoreCase);

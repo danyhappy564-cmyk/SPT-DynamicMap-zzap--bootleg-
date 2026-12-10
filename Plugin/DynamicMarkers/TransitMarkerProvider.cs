@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-using System.Linq;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
@@ -15,7 +13,7 @@ public class TransitMarkerProvider : IDynamicMarkerProvider
     private const string TransitCategory = "Transit";
     private const string TransitImagePath = "Markers/transit.png";
 
-    private Dictionary<TransitPoint, MapMarker> _transitMarkers = [];
+    private GameKeyTable<TransitPoint, MapMarker> _transitMarkers = new();
     
     public void OnShowInRaid(MapView map)
     {
@@ -38,7 +36,7 @@ public class TransitMarkerProvider : IDynamicMarkerProvider
 
     public void OnMapChanged(MapView map, MapDef mapDef)
     {
-        foreach (var point in _transitMarkers.Keys.ToList())
+        foreach (var point in _transitMarkers.Keys)
         {
             TryRemoveMarker(point);
             TryAddMarker(map, point);
@@ -52,7 +50,7 @@ public class TransitMarkerProvider : IDynamicMarkerProvider
 
     public void RefreshMarkers(MapView map)
     {
-        foreach (var transit in _transitMarkers.Keys.ToList())
+        foreach (var transit in _transitMarkers.Keys)
         {
             TryRemoveMarker(transit);
             TryAddMarker(map, transit);
@@ -93,7 +91,7 @@ public class TransitMarkerProvider : IDynamicMarkerProvider
 
     private void TryRemoveMarkers()
     {
-        foreach (var transit in _transitMarkers.Keys.ToList())
+        foreach (var transit in _transitMarkers.Keys)
         {
             TryRemoveMarker(transit);
         }

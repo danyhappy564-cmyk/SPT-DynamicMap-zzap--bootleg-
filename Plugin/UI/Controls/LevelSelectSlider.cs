@@ -1,24 +1,31 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DynamicMaps.Data;
 using DynamicMaps.Utils;
 using EFT.UI;
 using TMPro;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace DynamicMaps.UI.Controls
 {
     public class LevelSelectSlider : MonoBehaviour
     {
+        public LevelSelectSlider(IntPtr pointer) : base(pointer) { }
+
         private static readonly float LevelTextSize = 15f;
         private static readonly Vector2 LevelTextOffset = new Vector2(10f, 0f);
 
+        [HideFromIl2Cpp]
         public event Action<int> OnLevelSelectedBySlider;
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => gameObject.GetRectTransform();
 
         private int _selectedLevel = int.MinValue;
+        [HideFromIl2Cpp]
         public int SelectedLevel
         {
             get
@@ -59,9 +66,6 @@ namespace DynamicMaps.UI.Controls
             go.transform.SetParent(parent);
             go.transform.localScale = Vector3.one;
 
-            // position to top left
-            var oldPosition = go.GetRectTransform().anchoredPosition;
-
             // remove useless component
             Destroy(go.GetComponent<MapZoomer>());
 
@@ -87,21 +91,30 @@ namespace DynamicMaps.UI.Controls
             var actualScrollbarGO = gameObject.transform.Find("Scrollbar").gameObject;
             _scrollbar = actualScrollbarGO.GetComponent<Scrollbar>();
             _scrollbar.direction = Scrollbar.Direction.BottomToTop;
-            _scrollbar.onValueChanged.AddListener(OnScrollbarChanged);
-            _scrollbar.onValueChanged.SetPersistentListenerState(0, UnityEngine.Events.UnityEventCallState.Off);
+            TurnOffPrefabListeners(_scrollbar.onValueChanged);
+            _scrollbar.onValueChanged.AddListener(new Action<float>(OnScrollbarChanged));
 
             // setup the +/- buttons
             var plusButton = gameObject.transform.Find("Plus").gameObject.GetComponent<Button>();
-            plusButton.onClick.AddListener(() => ChangeLevelBy(1));
-            plusButton.onClick.SetPersistentListenerState(0, UnityEngine.Events.UnityEventCallState.Off);
+            TurnOffPrefabListeners(plusButton.onClick);
+            plusButton.onClick.AddListener(new Action(() => ChangeLevelBy(1)));
 
             var minusButton = gameObject.transform.Find("Minus").gameObject.GetComponent<Button>();
-            minusButton.onClick.AddListener(() => ChangeLevelBy(-1));
-            minusButton.onClick.SetPersistentListenerState(0, UnityEngine.Events.UnityEventCallState.Off);
+            TurnOffPrefabListeners(minusButton.onClick);
+            minusButton.onClick.AddListener(new Action(() => ChangeLevelBy(-1)));
 
             // initially hide until map loaded
             gameObject.SetActive(false);
 
+        }
+
+        // the copied control still calls the game's own zoom code
+        private static void TurnOffPrefabListeners(UnityEventBase unityEvent)
+        {
+            for (var i = 0; i < unityEvent.GetPersistentEventCount(); i++)
+            {
+                unityEvent.SetPersistentListenerState(i, UnityEventCallState.Off);
+            }
         }
 
         private void OnEnable()
@@ -120,6 +133,7 @@ namespace DynamicMaps.UI.Controls
             OnLevelSelectedBySlider = null;
         }
 
+        [HideFromIl2Cpp]
         private void OnScrollbarChanged(float newValue)
         {
             if (_levels.Count == 1)
@@ -136,6 +150,7 @@ namespace DynamicMaps.UI.Controls
             }
         }
 
+        [HideFromIl2Cpp]
         public void ChangeLevelBy(int delta)
         {
             var newIndex = _levels.IndexOf(_selectedLevel) + delta;
@@ -150,6 +165,7 @@ namespace DynamicMaps.UI.Controls
         // zzap: show the layer name ("Ground Floor" / "1층") instead of "Level 0"
         private readonly Dictionary<int, string> _levelNames = new Dictionary<int, string>();
 
+        [HideFromIl2Cpp]
         private string LevelName(int level)
         {
             if (_levelNames.TryGetValue(level, out var name))
@@ -160,6 +176,7 @@ namespace DynamicMaps.UI.Controls
             return Lang.T($"Level {level}", $"{level}층");
         }
 
+        [HideFromIl2Cpp]
         public void OnLoadMap(MapDef mapDef, int initialLevel)
         {
             _levels.Clear();

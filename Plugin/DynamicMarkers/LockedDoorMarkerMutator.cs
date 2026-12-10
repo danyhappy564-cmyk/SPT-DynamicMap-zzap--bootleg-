@@ -1,5 +1,5 @@
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using DynamicMaps.Data;
 using DynamicMaps.UI.Components;
 using DynamicMaps.Utils;
@@ -16,7 +16,7 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnShowInRaid(MapView map)
         {
-            var player = GameUtils.GetMainPlayer();
+            var carried = ItemIds(GameUtils.GetMainPlayer().Inventory.Equipment);
             var markers = map.GetMapMarkersByCategory("LockedDoor");
 
             foreach (var marker in markers)
@@ -26,8 +26,7 @@ namespace DynamicMaps.DynamicMarkers
                     continue;
                 }
 
-                // TODO: GetAllItems is a BSG extension method under GClass
-                var hasKey = player.Inventory.Equipment.GetAllItems().Any(i => i.TemplateId == marker.AssociatedItemId);
+                var hasKey = carried.Contains(marker.AssociatedItemId);
 
                 marker.Image.sprite = hasKey
                     ? TextureUtils.GetOrLoadCachedSprite(doorWithKeyPath)
@@ -41,7 +40,9 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnShowOutOfRaid(MapView map)
         {
-            var profile = GameUtils.GetPlayerProfile();
+            var inventory = GameUtils.GetPlayerProfile().Inventory;
+            var stash = ItemIds(inventory.Stash);
+            var equipment = ItemIds(inventory.Equipment);
             var markers = map.GetMapMarkersByCategory("LockedDoor");
 
             foreach (var marker in markers)
@@ -51,9 +52,8 @@ namespace DynamicMaps.DynamicMarkers
                     continue;
                 }
 
-                // TODO: GetAllItems is a BSG extension method under GClass
-                var keyInStash = profile.Inventory.Stash.GetAllItems().Any(i => i.TemplateId == marker.AssociatedItemId);
-                var keyInEquipment = profile.Inventory.Equipment.GetAllItems().Any(i => i.TemplateId == marker.AssociatedItemId);
+                var keyInStash = stash.Contains(marker.AssociatedItemId);
+                var keyInEquipment = equipment.Contains(marker.AssociatedItemId);
 
                 // change icon
                 marker.Image.sprite = (keyInStash || keyInEquipment)
@@ -67,6 +67,18 @@ namespace DynamicMaps.DynamicMarkers
                         ? Color.yellow
                         : Color.red;
             }
+        }
+
+        // read once per map instead of once per door
+        private static HashSet<string> ItemIds(Item container)
+        {
+            var ids = new HashSet<string>();
+            foreach (var item in container.GetAllItems().ToManagedList())
+            {
+                ids.Add(item.TemplateId.ToString());
+            }
+
+            return ids;
         }
 
         public void OnMapChanged(MapView map, MapDef mapDef)

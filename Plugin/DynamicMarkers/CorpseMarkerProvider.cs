@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
@@ -111,7 +109,7 @@ namespace DynamicMaps.DynamicMarkers
         }
 
         private MapView _lastMapView;
-        private Dictionary<Player, MapMarker> _corpseMarkers = [];
+        private GameKeyTable<Player, MapMarker> _corpseMarkers = new();
 
         public void OnShowInRaid(MapView map)
         {
@@ -139,7 +137,7 @@ namespace DynamicMaps.DynamicMarkers
         {
             _lastMapView = map;
 
-            foreach (var corpse in _corpseMarkers.Keys.ToList())
+            foreach (var corpse in _corpseMarkers.Keys)
             {
                 TryRemoveMarker(corpse);
                 TryAddMarker(corpse);
@@ -154,13 +152,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void OnUnregisterPlayer(IPlayer iPlayer)
         {
-            if (iPlayer is not Player)
-            {
-                return;
-            }
-
-            var player = iPlayer as Player;
-            if (player.HasCorpse())
+            if (Il2.Is<Player>(iPlayer, out var player) && player.HasCorpse())
             {
                 TryAddMarker(player);
             }
@@ -168,7 +160,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void TryRemoveMarkers()
         {
-            foreach (var corpse in _corpseMarkers.Keys.ToList())
+            foreach (var corpse in _corpseMarkers.Keys)
             {
                 TryRemoveMarker(corpse);
             }
@@ -185,7 +177,7 @@ namespace DynamicMaps.DynamicMarkers
 
             // add all players that have spawned already in raid
             var gameWorld = Singleton<GameWorld>.Instance;
-            foreach (var player in gameWorld.AllPlayersEverExisted)
+            foreach (var player in gameWorld.AllPlayersEverExisted.ToManagedList())
             {
                 if (!player.HasCorpse() || _corpseMarkers.ContainsKey(player))
                 {
@@ -200,18 +192,8 @@ namespace DynamicMaps.DynamicMarkers
         {
             if (!GameUtils.IsInRaid()) return;
 
-            foreach (var marker in _corpseMarkers.ToArray())
-            {
-                TryRemoveMarker(marker.Key);
-            }
-
-            var corpses = Singleton<GameWorld>.Instance.AllPlayersEverExisted
-                .Where(p => p.HasCorpse());
-            
-            foreach (var corpse in corpses)
-            {
-                TryAddMarker(corpse);
-            }
+            TryRemoveMarkers();
+            TryAddMarkers();
         }
         
         private void TryAddMarker(Player player)
@@ -288,7 +270,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void RemoveDisabledMarkers()
         {
-            foreach (var corpse in _corpseMarkers.Keys.ToList())
+            foreach (var corpse in _corpseMarkers.Keys)
             {
                 var marker = _corpseMarkers[corpse];
                 if (!ShouldShowCategory(marker.Category))

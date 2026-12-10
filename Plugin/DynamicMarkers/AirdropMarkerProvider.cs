@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-using System.Linq;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
 using DynamicMaps.Patches;
@@ -13,7 +11,7 @@ namespace DynamicMaps.DynamicMarkers
     public class AirdropMarkerProvider : IDynamicMarkerProvider
     {
         private MapView _lastMapView;
-        private Dictionary<AirdropSynchronizableObject, MapMarker> _airdropMarkers = [];
+        private GameKeyTable<AirdropSynchronizableObject, MapMarker> _airdropMarkers = new();
 
         // TODO: move to config
         private const string _airdropName = "Airdrop";
@@ -52,7 +50,7 @@ namespace DynamicMaps.DynamicMarkers
             _lastMapView = map;
 
             // transition markers from last map to this one
-            foreach (var airdrop in _airdropMarkers.Keys.ToList())
+            foreach (var airdrop in _airdropMarkers.Keys)
             {
                 TryRemoveMarker(airdrop);
                 TryAddMarker(airdrop);
@@ -68,10 +66,7 @@ namespace DynamicMaps.DynamicMarkers
         {
             if (!GameUtils.IsInRaid()) return;
 
-            foreach (var drop in _airdropMarkers.ToArray())
-            {
-                TryRemoveMarker(drop.Key);
-            }
+            TryRemoveMarkers();
 
             foreach (var drop in AirdropBoxOnBoxLandPatch.Airdrops)
             {
@@ -106,7 +101,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void TryRemoveMarkers()
         {
-            foreach (var airdrop in _airdropMarkers.Keys.ToList())
+            foreach (var airdrop in _airdropMarkers.Keys)
             {
                 TryRemoveMarker(airdrop);
             }

@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Comfort.Common;
 using DynamicMaps.Data;
 using EFT;
 using EFT.Interactive;
 using EFT.Quests;
-using HarmonyLib;
 using UnityEngine;
 
 namespace DynamicMaps.Utils
@@ -17,21 +15,6 @@ namespace DynamicMaps.Utils
     // under MIT license (https://github.com/dvize/GTFO/blob/master/LICENSE.txt)
     public static class QuestUtils
     {
-        // reflection
-        /*private static FieldInfo _playerQuestControllerField = AccessTools.Field(typeof(Player), "_questController");
-        private static PropertyInfo _questControllerQuestsProperty = AccessTools.Property(typeof(AbstractQuestControllerClass), "Quests");
-        private static FieldInfo _questsListField = AccessTools.Field(_questControllerQuestsProperty.PropertyType, "List_1");
-
-        private static MethodInfo _questsGetConditionalMethod = AccessTools.Method(_questControllerQuestsProperty.PropertyType, "GetConditional", new Type[] { typeof(string) });
-
-        private static Type _questType = _questControllerQuestsProperty.PropertyType.BaseType.GetGenericArguments()[0];
-        private static MethodInfo _questIsConditionDone = AccessTools.Method(_questType, "IsConditionDone");
-
-        private static FieldInfo _conditionCounterTemplateField = AccessTools.Field(typeof(ConditionCounterCreator), "TemplateConditions");
-        private static FieldInfo _templateConditionsConditionsField = AccessTools.Field(_conditionCounterTemplateField.FieldType, "Conditions");
-        private static FieldInfo _conditionListField = AccessTools.Field(_templateConditionsConditionsField.FieldType, "List_0");*/
-        //
-
         // TODO: move to config
         private const string _questCategory = "Quest";
         private const string _questImagePath = "Markers/quest.png";
@@ -48,16 +31,19 @@ namespace DynamicMaps.Utils
 
             if (TriggersWithIds == null)
             {
-                TriggersWithIds = GameObject.FindObjectsOfType<TriggerWithId>().ToList();
+                TriggersWithIds = UnityEngine.Object.FindObjectsOfType<TriggerWithId>().ToList();
             }
 
             if (QuestItems == null)
             {
-                QuestItems = Traverse.Create(gameWorld)
-                    .Field("LootItems")
-                    .Field("_iteration")
-                    .GetValue<List<LootItem>>()
-                    .Where(i => i.Item.QuestItem).ToList();
+                QuestItems = [];
+                foreach (var lootItem in gameWorld.LootItems._iteration)
+                {
+                    if (lootItem?.Item is { QuestItem: true })
+                    {
+                        QuestItems.Add(lootItem);
+                    }
+                }
             }
         }
 
@@ -95,7 +81,7 @@ namespace DynamicMaps.Utils
             return markers;
         }
 
-        internal static IEnumerable<MapMarkerDef> GetMarkerDefsForQuest(Player player, QuestDataClass quest)
+        internal static IEnumerable<MapMarkerDef> GetMarkerDefsForQuest(Player player, QuestStatusData quest)
         {
             var markers = new List<MapMarkerDef>();
 
@@ -103,9 +89,8 @@ namespace DynamicMaps.Utils
             foreach (var condition in conditions)
             {
                 var questName = quest.Template.NameLocaleKey.BSGLocalized();
-                var conditionDescription = condition.id.BSGLocalized();
 
-                var positions = GetPositionsForCondition(condition, questName, conditionDescription);
+                var positions = GetPositionsForCondition(condition);
                 foreach (var position in positions)
                 {
                     var isDuplicate = false;
@@ -127,142 +112,103 @@ namespace DynamicMaps.Utils
                         continue;
                     }
 
-                    markers.Add(CreateQuestMapMarkerDef(position, questName, conditionDescription));
+                    markers.Add(CreateQuestMapMarkerDef(position, questName));
                 }
             }
 
             return markers;
         }
 
-        private static IEnumerable<Vector3> GetPositionsForCondition(Condition condition, string questName,
-                                                                    string conditionDescription)
+        // an IL2CPP object only knows its declared class, so C#'s "switch (condition)" would never match
+        private static IEnumerable<Vector3> GetPositionsForCondition(Condition condition)
         {
-            switch (condition)
+            if (Il2.Is<ConditionZone>(condition, out var zoneCondition))
             {
-                case ConditionZone zoneCondition:
-                {
-                    foreach (var position in GetPositionsForZoneId(zoneCondition.zoneId, questName, conditionDescription))
-                    {
-                        yield return position;
-                    }
-                    break;
-                }
-                case ConditionLaunchFlare flareCondition:
-                {
-                    foreach (var position in GetPositionsForZoneId(flareCondition.zoneID, questName, conditionDescription))
-                    {
-                        yield return position;
-                    }
-                    break;
-                }
-                case ConditionVisitPlace place:
-                {
-                    foreach (var position in GetPositionsForZoneId(place.target, questName, conditionDescription))
-                    {
-                        yield return position;
-                    }
-                    break;
-                }
-                case ConditionInZone zone:
-                {
-                    foreach (var zoneId in zone.zoneIds)
-                    {
-                        foreach (var position in GetPositionsForZoneId(zoneId, questName, conditionDescription))
-                        {
-                            yield return position;
-                        }
-                    }
-                    break;
-                }
-                case ConditionFindItem findItemCondition:
-                {
-                    foreach (var position in GetPositionsForQuestItems(findItemCondition.target, questName, conditionDescription))
-                    {
-                        yield return position;
-                    }
-                    break;
-                }
-                case ConditionExitName exitCondition:
-                {
-                    var exfils = Singleton<GameWorld>.Instance.ExfiltrationController.ExfiltrationPoints;
-                    var specifiedExit = exfils.FirstOrDefault(e => e.Settings.Name == exitCondition.exitName);
-
-                    if (specifiedExit != null)
-                    {
-                        yield return MathUtils.ConvertToMapPosition(specifiedExit.transform);
-                    }
-
-                    break;
-                }
-                case ConditionCounterCreator conditionCreator:
-                {
-                    // this will recurse back into this method
-                    foreach (var position in GetPositionsForConditionCreator(conditionCreator, questName, conditionDescription))
-                    {
-                        yield return position;
-                    }
-                    break;
-                }
-                default:
-                {
-                    break;
-                }
+                return GetPositionsForZoneIds(zoneCondition.zoneIds);
             }
+
+            if (Il2.Is<ConditionLaunchFlare>(condition, out var flareCondition))
+            {
+                return GetPositionsForZoneId(flareCondition.zoneID);
+            }
+
+            if (Il2.Is<ConditionVisitPlace>(condition, out var place))
+            {
+                return GetPositionsForZoneId(place.target);
+            }
+
+            if (Il2.Is<ConditionInZone>(condition, out var inZone))
+            {
+                return GetPositionsForZoneIds(inZone.zoneIds);
+            }
+
+            if (Il2.Is<ConditionFindItem>(condition, out var findItemCondition))
+            {
+                return GetPositionsForQuestItems(findItemCondition.target);
+            }
+
+            if (Il2.Is<ConditionExitName>(condition, out var exitCondition))
+            {
+                return Singleton<GameWorld>.Instance.ExfiltrationController.ExfiltrationPoints
+                    .Where(e => e.Settings.Name.ToString() == exitCondition.exitName)
+                    .Take(1)
+                    .Select(e => MathUtils.ConvertToMapPosition(e.transform));
+            }
+
+            if (Il2.Is<ConditionCounterCreator>(condition, out var conditionCreator))
+            {
+                // this will recurse back into this method
+                return GetPositionsForConditionCreator(conditionCreator);
+            }
+
+            return [];
         }
 
-        private static IEnumerable<Vector3> GetPositionsForConditionCreator(ConditionCounterCreator conditionCreator,
-                                                                            string questName, string conditionDescription)
+        private static IEnumerable<Vector3> GetPositionsForConditionCreator(ConditionCounterCreator conditionCreator)
         {
-            var counter = conditionCreator._templateConditions;
-            foreach (var condition in counter.Conditions)
+            var positions = new List<Vector3>();
+            foreach (var condition in conditionCreator._templateConditions.Conditions.ToManagedList())
             {
-                foreach (var position in GetPositionsForCondition(condition, questName, conditionDescription))
-                {
-                    yield return position;
-                }
+                positions.AddRange(GetPositionsForCondition(condition));
             }
+
+            return positions;
         }
 
-        private static IEnumerable<Vector3> GetPositionsForZoneId(string zoneId, string questName,
-                                                                  string conditionDescription)
+        private static IEnumerable<Vector3> GetPositionsForZoneIds(IEnumerable<string> zoneIds)
         {
-            var zones = TriggersWithIds?.GetZoneTriggers(zoneId);
-            foreach (var zone in zones)
-            {
-                yield return MathUtils.ConvertToMapPosition(zone.transform.position);
-            }
+            return zoneIds?.SelectMany(GetPositionsForZoneId) ?? [];
         }
 
-        private static IEnumerable<Vector3> GetPositionsForQuestItems(IEnumerable<string> questItemIds, string questName,
-                                                                      string conditionDescription)
+        private static IEnumerable<Vector3> GetPositionsForZoneId(string zoneId)
         {
-            foreach (var questItemId in questItemIds)
-            {
-                var questItems = QuestItems?.Where(i => i.TemplateId == questItemId);
-                foreach (var item in questItems)
-                {
-                    yield return MathUtils.ConvertToMapPosition(item.transform.position);
-                }
-            }
+            return TriggersWithIds
+                .Where(zone => zone != null && zone.Id == zoneId)
+                .Select(zone => MathUtils.ConvertToMapPosition(zone.transform.position));
         }
 
-        private static IEnumerable<Condition> GetIncompleteQuestConditions(Player player, QuestDataClass quest)
+        private static IEnumerable<Vector3> GetPositionsForQuestItems(IEnumerable<string> questItemIds)
         {
-            // TODO: Template.Conditions is a GClass reference
+            return questItemIds.SelectMany(id => QuestItems
+                .Where(item => item != null && item.TemplateId.ToString() == id)
+                .Select(item => MathUtils.ConvertToMapPosition(item.transform.position)));
+        }
+
+        private static IEnumerable<Condition> GetIncompleteQuestConditions(Player player, QuestStatusData quest)
+        {
             if (quest?.Template?.Conditions == null)
             {
                 Plugin.Log.LogError($"GetIncompleteQuestConditions: quest.Template.Conditions is null, skipping quest");
                 yield break;
             }
 
-            // TODO: conditions is a GClass reference
             if (!quest.Template.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out var conditions) || conditions == null)
             {
                 Plugin.Log.LogError($"Quest {quest.Template.NameLocaleKey.BSGLocalized()} doesn't have conditions marked AvailableForFinish, skipping it");
                 yield break;
             }
 
-            foreach (var condition in conditions)
+            foreach (var condition in conditions.ToManagedList())
             {
                 if (condition == null)
                 {
@@ -280,7 +226,7 @@ namespace DynamicMaps.Utils
             }
         }
 
-        private static IEnumerable<QuestDataClass> GetIncompleteQuests(Player player)
+        private static IEnumerable<QuestStatusData> GetIncompleteQuests(Player player)
         {
             var questController = player.QuestController;
             if (questController == null)
@@ -296,7 +242,7 @@ namespace DynamicMaps.Utils
                 yield break;
             }
 
-            var questsList = quests.list_1;
+            var questsList = quests._questsData;
             if (questsList == null)
             {
                 Plugin.Log.LogError($"Not able to get quests for player: {player.Id}, questsList is null");
@@ -319,7 +265,7 @@ namespace DynamicMaps.Utils
             }
         }
 
-        private static bool IsConditionCompleted(Player player, QuestDataClass questData, Condition condition)
+        private static bool IsConditionCompleted(Player player, QuestStatusData questData, Condition condition)
         {
             // CompletedConditions is inaccurate (it doesn't reset when some quests do on death)
             // and also does not contain optional objectives, need to recheck if something is in there
@@ -349,12 +295,7 @@ namespace DynamicMaps.Utils
             return quest.IsConditionDone(condition);
         }
 
-        private static IEnumerable<TriggerWithId> GetZoneTriggers(this IEnumerable<TriggerWithId> triggerWithIds, string zoneId)
-        {
-            return triggerWithIds.Where(t => t.Id == zoneId);
-        }
-
-        private static MapMarkerDef CreateQuestMapMarkerDef(Vector3 position, string questName, string conditionDescription)
+        private static MapMarkerDef CreateQuestMapMarkerDef(Vector3 position, string questName)
         {
             return new MapMarkerDef
             {

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using SPT.Reflection.Patching;
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace DynamicMaps.Patches
 {
@@ -23,16 +22,13 @@ namespace DynamicMaps.Patches
         public static void PatchPostfix(GameWorld __instance)
         {
             // Credit to RaiRai for finding the hidden stash names
-            var caches = LocationScene.GetAllObjects<LootableContainer>()
-                .Where( x => 
-                    x.name.StartsWith("scontainer_wood_CAP")  || 
-                    x.name.StartsWith("scontainer_Blue_Barrel_Base_Cap"))
-                .ToList();
-
-
-            foreach (var cache in caches)
+            foreach (var container in LocationScene.GetAllObjects<LootableContainer>().ToManagedList())
             {
-                HiddenStashes.Add(cache);
+                var name = container.name;
+                if (name.StartsWith("scontainer_wood_CAP") || name.StartsWith("scontainer_Blue_Barrel_Base_Cap"))
+                {
+                    HiddenStashes.Add(container);
+                }
             }
         }
     }
@@ -43,7 +39,8 @@ namespace DynamicMaps.Patches
 
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GameWorld), nameof(GameWorld.OnDestroy));
+            // GameWorld.OnDestroy is empty and shares its native body with thousands of methods; ClientGameWorld has its own
+            return AccessTools.Method(typeof(ClientGameWorld), nameof(ClientGameWorld.OnDestroy));
         }
 
         [PatchPrefix]
@@ -85,8 +82,11 @@ namespace DynamicMaps.Patches
 
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(LootItem), nameof(LootItem.Init));
-            //return typeof(GameWorld).GetMethod("RegisterLoot").MakeGenericMethod(typeof(LootItem));
+            return AccessTools.Method(typeof(LootItem), nameof(LootItem.Init),
+            [
+                typeof(Item), typeof(string), typeof(GameWorld), typeof(bool),
+                typeof(Il2CppReferenceArray<MongoID>), typeof(string), typeof(bool)
+            ]);
         }
 
         [PatchPostfix]
@@ -103,16 +103,15 @@ namespace DynamicMaps.Patches
 
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(GameWorld).GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .First(m => m.Name == "DestroyLoot" && m.GetParameters().FirstOrDefault(p => p.Name == "loot") != null);
+            return AccessTools.Method(typeof(GameWorld), nameof(GameWorld.DestroyLoot), [typeof(IKillable)]);
         }
 
         [PatchPrefix]
-        public static void PatchPrefix(Object loot)
+        public static void PatchPrefix(IKillable loot)
         {
             try
             {
-                if (loot is LootItem lootItem)
+                if (Il2.Is<LootItem>(loot, out var lootItem))
                 {
                     OnDestroyLoot?.Invoke(lootItem);
                 }

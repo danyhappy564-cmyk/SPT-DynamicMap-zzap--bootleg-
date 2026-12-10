@@ -1,22 +1,35 @@
-using BepInEx.Configuration;
+using System;
 using DynamicMaps.Config;
 using DynamicMaps.Utils;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace DynamicMaps.UI.Components
 {
     internal class MapPeekComponent : MonoBehaviour
     {
+        public MapPeekComponent(IntPtr pointer) : base(pointer) { }
+
+        [HideFromIl2Cpp]
         public ModdedMapScreen MapScreen { get; set; }
+        [HideFromIl2Cpp]
         public RectTransform MapScreenTrueParent { get; set; }
 
+        [HideFromIl2Cpp]
         public RectTransform RectTransform { get; private set; }
+        [HideFromIl2Cpp]
         public KeyboardShortcut PeekShortcut { get; set; }
+        [HideFromIl2Cpp]
         public KeyboardShortcut HideMinimapShortcut { get; set; }
+        [HideFromIl2Cpp]
         public bool HoldForPeek { get; set; }  // opposite is peek toggle
+        [HideFromIl2Cpp]
         public bool IsPeeking { get; private set; }
         private static bool IsMiniMapEnabled => Settings.MiniMapEnabled.Value;
+        [HideFromIl2Cpp]
         public bool ShowingMiniMap { get; private set; }
+        [HideFromIl2Cpp]
         public bool WasMiniMapActive { get; set; }
         private bool IsMiniMapHidden = false;
         
@@ -56,6 +69,7 @@ namespace DynamicMaps.UI.Components
             HandlePeekState();
         }
 
+        [HideFromIl2Cpp]
         private void HandleMinimapState()
         {
             if (!IsMiniMapEnabled)
@@ -97,6 +111,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         private void HandlePeekState()
         {
             if (HoldForPeek && PeekShortcut.BetterIsPressed() != IsPeeking)
@@ -131,6 +146,7 @@ namespace DynamicMaps.UI.Components
             }
         }
         
+        [HideFromIl2Cpp]
         private void BeginPeek(bool playAnimation = true)
         {
             if (IsPeeking) return;
@@ -145,6 +161,7 @@ namespace DynamicMaps.UI.Components
             MapScreen.Show(playAnimation);
         }
 
+        [HideFromIl2Cpp]
         internal void EndPeek()
         {
             if (!IsPeeking) return;
@@ -161,6 +178,7 @@ namespace DynamicMaps.UI.Components
             }
         }
     
+        [HideFromIl2Cpp]
         internal void BeginMiniMap(bool playAnimation = true)
         {
             if (ShowingMiniMap) return;
@@ -176,6 +194,7 @@ namespace DynamicMaps.UI.Components
             MapScreen.Show(playAnimation);
         }
 
+        [HideFromIl2Cpp]
         internal void EndMiniMap()
         {
             if (!ShowingMiniMap) return;

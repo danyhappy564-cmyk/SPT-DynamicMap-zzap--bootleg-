@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-using System.Linq;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
@@ -14,19 +12,20 @@ namespace DynamicMaps.DynamicMarkers
     public class LootMarkerProvider : IDynamicMarkerProvider
     {
         private MapView _lastMapView;
-        private Dictionary<LootItem, MapMarker> _lootMarkers = [];
+        private GameKeyTable<LootItem, MapMarker> _lootMarkers = new();
         
         public void OnShowInRaid(MapView map)
         {
             _lastMapView = map;
             
-            var lootList = Singleton<GameWorld>.Instance.LootList;
-            
-            foreach (var item in lootList)
+            var wishList = GameUtils.GetWishListItems();
+            if (wishList.Count == 0) return;
+
+            foreach (var item in Singleton<GameWorld>.Instance.LootList)
             {
-                if (item is not LootItem loot) continue;
-                
-                if (GameUtils.GetWishListItems().Contains(new MongoID(loot.TemplateId)))
+                if (!Il2.Is<LootItem>(item, out var loot)) continue;
+
+                if (wishList.Contains(loot.TemplateId.ToString()))
                 {
                     TryAddMarker(loot);
                 }
@@ -48,7 +47,7 @@ namespace DynamicMaps.DynamicMarkers
             _lastMapView = map;
 
             // transition markers from last map to this one
-            foreach (var item in _lootMarkers.Keys.ToList())
+            foreach (var item in _lootMarkers.Keys)
             {
                 TryRemoveMarker(item);
                 TryAddMarker(item);
@@ -64,7 +63,7 @@ namespace DynamicMaps.DynamicMarkers
         {
             if (!GameUtils.IsInRaid()) return;
 
-            foreach (var item in _lootMarkers.Keys.ToList())
+            foreach (var item in _lootMarkers.Keys)
             {
                 TryRemoveMarker(item);
                 TryAddMarker(item);
@@ -80,8 +79,8 @@ namespace DynamicMaps.DynamicMarkers
             if (Settings.ShowWishListItemsIntelLevel.Value > GameUtils.GetIntelLevel()) return;
             
             var staticIcons = EFTHardSettings.Instance.StaticIcons;
-            var itemType = ItemViewFactory.GetItemType(item.Item.GetType());
-            var itemSprite = staticIcons.ItemTypeSprites.GetValueOrDefault(itemType);
+            var itemType = ItemViewFactory.GetItemType(item.Item.GetIl2CppType());
+            staticIcons.ItemTypeSprites.TryGetValue(itemType, out var itemSprite);
 
             var transform = item.transform;
             if (transform == null)
@@ -102,7 +101,7 @@ namespace DynamicMaps.DynamicMarkers
 
         private void TryRemoveMarkers()
         {
-            foreach (var item in _lootMarkers.Keys.ToList())
+            foreach (var item in _lootMarkers.Keys)
             {
                 TryRemoveMarker(item);
             }

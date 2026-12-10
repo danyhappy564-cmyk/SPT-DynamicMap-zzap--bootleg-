@@ -1,0 +1,11 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.props.user"
+          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.props.user')" />
+
+  <!-- One version for the client plugin, the server mod and the release zip. -->
+  <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">2.0.0</Version>
+  </PropertyGroup>
+
+</Project>

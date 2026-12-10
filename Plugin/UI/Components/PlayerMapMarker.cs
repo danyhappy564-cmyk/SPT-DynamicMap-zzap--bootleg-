@@ -1,5 +1,7 @@
+using System;
 using DynamicMaps.Utils;
 using EFT;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace DynamicMaps.UI.Components
@@ -9,6 +11,7 @@ namespace DynamicMaps.UI.Components
         private static float _maxCallbackTime = 0.5f;  // how often to call callback in seconds
         private static Vector2 _pivot = new Vector2(0.5f, 0.5f);
 
+        [HideFromIl2Cpp]
         public IPlayer Player { get; private set; }
 
         private float _callbackTime = _maxCallbackTime;  // make sure to start with a callback
@@ -26,7 +29,7 @@ namespace DynamicMaps.UI.Components
             return marker;
         }
 
-        public PlayerMapMarker()
+        public PlayerMapMarker(IntPtr pointer) : base(pointer)
         {
             ImageAlphaLayerStatus[LayerStatus.Hidden] = 0.25f;
             ImageAlphaLayerStatus[LayerStatus.Underneath] = 0.25f;

@@ -6,7 +6,6 @@ using DynamicMaps.Patches;
 using EFT;
 using EFT.Interactive;
 using EFT.Interactive.SecretExfiltrations;
-using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DynamicMaps.Utils
@@ -77,7 +76,7 @@ namespace DynamicMaps.Utils
                 dump.Add(dumped);
             }
 
-            foreach (var transit in LocationScene.GetAllObjects<TransitPoint>(true))
+            foreach (var transit in Object.FindObjectsOfType<TransitPoint>(true))
             {
                 var dumped = new MapMarkerDef
                 {
@@ -111,7 +110,7 @@ namespace DynamicMaps.Utils
             }
 
             var mapName = GameUtils.GetCurrentMapInternalName();
-            var dumpString = JsonConvert.SerializeObject(dump, Formatting.Indented);
+            var dumpString = Json.Write(dump);
             File.WriteAllText(Path.Combine(Plugin.Path, $"{mapName}-extracts.json"), dumpString);
 
             Plugin.Log.LogInfo("Dumped extracts");
@@ -119,12 +118,12 @@ namespace DynamicMaps.Utils
 
         public static void DumpSwitches()
         {
-            var switches = GameObject.FindObjectsOfType<Switch>();
+            var switches = Object.FindObjectsOfType<Switch>();
             var dump = new List<MapMarkerDef>();
 
             foreach (var @switch in switches)
             {
-                if (!@switch.Operatable || !@switch.HasAuthority)
+                if (!@switch.Operatable)
                 {
                     continue;
                 }
@@ -141,7 +140,7 @@ namespace DynamicMaps.Utils
             }
 
             var mapName = GameUtils.GetCurrentMapInternalName();
-            var dumpString = JsonConvert.SerializeObject(dump, Formatting.Indented);
+            var dumpString = Json.Write(dump);
             File.WriteAllText(Path.Combine(Plugin.Path, $"{mapName}-switches.json"), dumpString);
 
             Plugin.Log.LogInfo("Dumped switches");
@@ -149,7 +148,7 @@ namespace DynamicMaps.Utils
 
         public static void DumpLocks()
         {
-            var objects = GameObject.FindObjectsOfType<WorldInteractiveObject>();
+            var objects = Object.FindObjectsOfType<WorldInteractiveObject>();
             var dump = new List<MapMarkerDef>();
             var i = 1;
 
@@ -174,7 +173,7 @@ namespace DynamicMaps.Utils
             }
 
             var mapName = GameUtils.GetCurrentMapInternalName();
-            var dumpString = JsonConvert.SerializeObject(dump, Formatting.Indented);
+            var dumpString = Json.Write(dump);
             File.WriteAllText(Path.Combine(Plugin.Path, $"{mapName}-locked.json"), dumpString);
 
             Plugin.Log.LogInfo("Dumped locks");

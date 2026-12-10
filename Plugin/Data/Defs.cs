@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using DynamicMaps.Utils;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UnityEngine;
 
 namespace DynamicMaps.Data
@@ -48,6 +48,7 @@ namespace DynamicMaps.Data
         [JsonRequired]
         public Vector3 Position { get; set; }
 
+        [JsonIgnore]
         public Sprite Sprite { get; set; }
         public bool ShowInRaid { get; set; } = true;
         public string Category { get; set; } = "None";
@@ -93,9 +94,6 @@ namespace DynamicMaps.Data
         public string Author { get; set; }
         public string AuthorLink { get; set; }
 
-        // zzap: "original" or "backport" for maps that MapVariants or a backport mod swaps; empty = any version
-        public string Variant { get; set; }
-
         // zzap: the original packs carry their data source in the name, e.g. "Factory (TarkovDev)"; the dropdown hides it
         [JsonIgnore]
         public string LocalizedName => SourceSuffix.Replace(Lang.Map(DisplayName), "");
@@ -106,7 +104,7 @@ namespace DynamicMaps.Data
         {
             try
             {
-                return JsonConvert.DeserializeObject<MapDef>(File.ReadAllText(absolutePath));
+                return Json.Read<MapDef>(File.ReadAllText(absolutePath));
             }
             catch (Exception e)
             {

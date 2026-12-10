@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 using DynamicMaps.ExternalModSupport;
 using DynamicMaps.Utils;
 using UnityEngine;
@@ -128,7 +129,6 @@ namespace DynamicMaps.Config
         public static ConfigEntry<Color> RogueColor;
         public static ConfigEntry<Color> CultistColor;
         public static ConfigEntry<Color> RuafColor;
-        public static ConfigEntry<Color> RuafRemnantColor;
         public static ConfigEntry<Color> BlackDivColor;
         public static ConfigEntry<Color> CivilianColor;
         public static ConfigEntry<Color> AirdropColor;
@@ -833,7 +833,7 @@ namespace DynamicMaps.Config
                 "Color bots by faction",
                 true,
                 new ConfigDescription(
-                    "Give boss followers, Raiders, Rogues, Cultists, RUAF, RUAF Remnant, Black Division and Terminal civilians their own marker colors instead of the Scav color",
+                    "Give boss followers, Raiders, Rogues, Cultists, Russian forces, Black Division and civilians their own marker colors instead of the Scav color",
                     null,
                     new ConfigurationManagerAttributes { })));
 
@@ -878,16 +878,7 @@ namespace DynamicMaps.Config
                 "RUAF marker color",
                 new Color(0.5f, 0.6f, 0.15f),
                 new ConfigDescription(
-                    "Color of the marker (RUAF Come Home mod)",
-                    null,
-                    new ConfigurationManagerAttributes { })));
-
-            ConfigEntries.Add(RuafRemnantColor = config.Bind(
-                MarkerColors,
-                "RUAF Remnant marker color",
-                new Color(0.8f, 0.75f, 0.5f),
-                new ConfigDescription(
-                    "Color of the marker (RUAF Come Home mod)",
+                    "Color of the marker (Russian forces)",
                     null,
                     new ConfigurationManagerAttributes { })));
 
@@ -896,7 +887,7 @@ namespace DynamicMaps.Config
                 "Black Division marker color",
                 new Color(0f, 0.6f, 0.5f),
                 new ConfigDescription(
-                    "Color of the marker (Black Division mod)",
+                    "Color of the marker (Black Division)",
                     null,
                     new ConfigurationManagerAttributes { })));
 
@@ -905,7 +896,7 @@ namespace DynamicMaps.Config
                 "Civilian marker color",
                 new Color(1f, 1f, 1f),
                 new ConfigDescription(
-                    "Color of the marker (Manimal Terminal civilians)",
+                    "Color of the marker (civilians)",
                     null,
                     new ConfigurationManagerAttributes { })));
 

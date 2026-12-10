@@ -1,34 +1,47 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
     <RootNamespace>DynamicMaps</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
-    <Version>1.0.4</Version>
-    <!-- The two lines below will set the output path for the binaries -->
-    <OutputPath>bin\$(Configuration)\$(ProjectName)\$(AssemblyName)\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SPTarkov.Common" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.DI" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0-pre.*" ExcludeAssets="runtime" />
+    <PackageReference Include="SPTushonka.DI" Version="5.0.0-pre.*" ExcludeAssets="runtime" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Update="LICENSE">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-    
-    <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-        <DebugType>None</DebugType>
-        <DebugSymbols>false</DebugSymbols>
-        <GenerateDependencyFile>false</GenerateDependencyFile>
-        <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+  <!-- A Release build also builds the client and drops one ready-to-ship archive in release/. Skip with -p:SkipPackage=true. -->
+  <Target Name="BuildClient" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <MSBuild Projects="..\Plugin\DynamicMaps.csproj" Targets="Restore"
+             Properties="Configuration=$(Configuration);_RestoreRun=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="..\Plugin\DynamicMaps.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
+  </Target>
+  <Target Name="PackageRelease" AfterTargets="BuildClient" Condition="'$(Configuration)' == 'Release' AND '$(SkipPackage)' != 'true'">
+    <PropertyGroup>
+      <Stage>$(MSBuildThisFileDirectory)obj\package\</Stage>
+      <ZipDir>$(MSBuildThisFileDirectory)..\release\</ZipDir>
+      <ClientDir>$(Stage)BepInEx\plugins\mpstark-dynamicmaps\</ClientDir>
+      <ServerDir>$(Stage)SPT_Runtime\user\mods\mpstark-dynamicmaps\</ServerDir>
     </PropertyGroup>
+    <ItemGroup>
+      <ClientResource Include="..\Plugin\Resources\**\*.*" />
+      <!-- optional, not in the repository: more map folders to ship -->
+      <LocalMap Include="..\local-maps\**\*.*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(Stage)" />
+    <Copy SourceFiles="$(TargetPath);config.json;..\Plugin\LICENSE" DestinationFolder="$(ServerDir)" />
+    <Copy SourceFiles="..\Plugin\bin\$(Configuration)\DynamicMaps.dll;..\Plugin\LICENSE;..\Plugin\VectorGraphics\NOTICES.md" DestinationFolder="$(ClientDir)" />
+    <Copy SourceFiles="@(ClientResource)" DestinationFolder="$(ClientDir)%(RecursiveDir)" />
+    <Copy SourceFiles="@(LocalMap)" DestinationFolder="$(ClientDir)Maps\%(RecursiveDir)" />
+    <MakeDir Directories="$(ZipDir)" />
+    <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(ZipDir)DynamicMaps-$(Version).zip" Overwrite="true" />
+    <Message Text="Packaged $(ZipDir)DynamicMaps-$(Version).zip" Importance="high" />
+  </Target>
 
 </Project>

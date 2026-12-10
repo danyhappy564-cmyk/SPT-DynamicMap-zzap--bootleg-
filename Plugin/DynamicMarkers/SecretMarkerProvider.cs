@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using System.Net.Sockets;
+using System;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Data;
@@ -43,7 +41,15 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
         }
     }
 
-    private Dictionary<SecretExfiltrationPoint, MapMarker> _secretMarkers = [];
+    private GameKeyTable<SecretExfiltrationPoint, MapMarker> _secretMarkers = new();
+
+    // one converted delegate, the game can only remove the same object it was given
+    private readonly Il2CppSystem.Action<ExfiltrationPoint, EExfiltrationStatus> _onStatusChanged;
+
+    public SecretMarkerProvider()
+    {
+        _onStatusChanged = new Action<ExfiltrationPoint, EExfiltrationStatus>(UpdateSecretExtractStatus);
+    }
     
     public void OnShowInRaid(MapView map)
     {
@@ -59,7 +65,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
             UpdateSecretExtractStatus(point, point.Status);
 
             // subscribe to status changes while map is shown
-            point.OnStatusChanged += UpdateSecretExtractStatus;
+            point.add_OnStatusChanged(_onStatusChanged);
         }
     }
 
@@ -67,7 +73,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
     {
         foreach (var extract in _secretMarkers.Keys)
         {
-            extract.OnStatusChanged -= UpdateSecretExtractStatus;
+            extract.remove_OnStatusChanged(_onStatusChanged);
         }
     }
 
@@ -78,7 +84,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
 
     public void OnMapChanged(MapView map, MapDef mapDef)
     {
-        foreach (var point in _secretMarkers.Keys.ToList())
+        foreach (var point in _secretMarkers.Keys)
         {
             TryRemoveMarker(point);
             TryAddMarker(map, point);
@@ -92,7 +98,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
 
     public void RefreshMarkers(MapView map)
     {
-        foreach (var secret in _secretMarkers.Keys.ToList())
+        foreach (var secret in _secretMarkers.Keys)
         {
             TryRemoveMarker(secret);
             TryAddMarker(map, secret);
@@ -102,13 +108,9 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
     private void AddSecretMarkers(MapView map)
     {
         var gameWorld = Singleton<GameWorld>.Instance;
-        var player = GameUtils.GetMainPlayer();
-
-        IEnumerable<SecretExfiltrationPoint> secrets;
-        secrets = gameWorld.ExfiltrationController.SecretExfiltrationPoints;
 
         // add markers, only this single time
-        foreach (var secret in secrets)
+        foreach (var secret in gameWorld.ExfiltrationController.SecretExfiltrationPoints)
         {
             TryAddMarker(map, secret);
         }
@@ -139,7 +141,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
 
     private void TryRemoveMarkers()
     {
-        foreach (var secret in _secretMarkers.Keys.ToList())
+        foreach (var secret in _secretMarkers.Keys)
         {
             TryRemoveMarker(secret);
         }
@@ -147,12 +149,11 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
 
     private void UpdateSecretExtractStatus(ExfiltrationPoint point, EExfiltrationStatus status)
     {
-        if (!_secretMarkers.ContainsKey(point as SecretExfiltrationPoint))
+        if (!_secretMarkers.TryGetValue(Il2.As<SecretExfiltrationPoint>(point), out var marker))
         {
             return;
         }
 
-        var marker = _secretMarkers[point as SecretExfiltrationPoint];
         if (!_showExtractStatusInRaid)
         {
             marker.Color = Settings.SecretPointColor.Value;
@@ -183,7 +184,7 @@ public class SecretMarkerProvider : IDynamicMarkerProvider
             return;
         }
 
-        secret.OnStatusChanged -= UpdateSecretExtractStatus;
+        secret.remove_OnStatusChanged(_onStatusChanged);
 
         _secretMarkers[secret].ContainingMapView.RemoveMapMarker(_secretMarkers[secret]);
         _secretMarkers.Remove(secret);

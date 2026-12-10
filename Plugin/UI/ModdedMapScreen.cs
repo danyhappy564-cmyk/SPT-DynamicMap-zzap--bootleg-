@@ -1,7 +1,5 @@
-﻿using System;
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using BepInEx.Configuration;
 using Comfort.Common;
 using DG.Tweening;
 using DynamicMaps.Config;
@@ -13,16 +11,20 @@ using DynamicMaps.UI.Controls;
 using DynamicMaps.Utils;
 using DynamicMaps.ExternalModSupport;
 using EFT.UI;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.UI;
 using DynamicMaps.ExternalModSupport.SamSWATHeliCrash;
 using EFT;
 using UnityEngine.EventSystems;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace DynamicMaps.UI
 {
     public class ModdedMapScreen : MonoBehaviour
     {
+        public ModdedMapScreen(IntPtr pointer) : base(pointer) { }
+
         #region Variables and Declarations
         private EventHandler _adjustMiniMapHandler;
         private UnityEngine.Events.UnityAction<Vector2> _scrollHandler;
@@ -52,15 +54,18 @@ namespace DynamicMaps.UI
         private static readonly Vector2 PlayerPositionTextOffset = new Vector2(15f, -68f);
         private static readonly float PositionTextFontSize = 15f;
 
+        [HideFromIl2Cpp]
         private RectTransform RectTransform => gameObject.GetRectTransform();
 
-        private RectTransform ParentTransform => gameObject.transform.parent as RectTransform;
+        [HideFromIl2Cpp]
+        private RectTransform ParentTransform => gameObject.transform.parent.TryCast<RectTransform>();
 
         private bool _isShown = false;
 
         // map and transport mechanism
-        private MapScrollRect _scrollRect;
+        private ScrollRect _scrollRect;
         private Mask _scrollMask;
+        [HideFromIl2Cpp]
         internal MapView MapView => _mapView;
         private MapView _mapView;
 
@@ -72,10 +77,13 @@ namespace DynamicMaps.UI
 
         // peek
         private MapPeekComponent _peekComponent;
+        [HideFromIl2Cpp]
         private bool IsPeeking => _peekComponent != null && _peekComponent.IsPeeking;
+        [HideFromIl2Cpp]
         private bool ShowingMiniMap => _peekComponent != null && _peekComponent.ShowingMiniMap;
         private Vector2 _savedMainMapPos = Vector2.zero;
         
+        [HideFromIl2Cpp]
         public bool IsShowingMapScreen { get; private set; }
         
         // dynamic map marker providers
@@ -110,16 +118,6 @@ namespace DynamicMaps.UI
         private KeyboardShortcut _zoomMiniMapInShortcut;
         private KeyboardShortcut _zoomMiniMapOutShortcut;
 
-        public static DmServerConfig ServerConfig;
-        public class DmServerConfig
-        {
-            public bool AllowShowFriendlyPlayerMarkersInRaid;
-            public bool AllowShowEnemyPlayerMarkersInRaid;
-            public bool AllowShowBossMarkersInRaid;
-            public bool AllowShowScavMarkersInRaid;
-        }
-
-
         private float _zoomMapHotkeySpeed = 2.5f;
         
         #endregion
@@ -153,21 +151,21 @@ namespace DynamicMaps.UI
             _scrollMask = scrollMaskGo.AddComponent<Mask>();
 
             // set up scroll rect
-            _scrollRect = scrollRectGo.AddComponent<MapScrollRect>();
+            OnDragStart(scrollRectGo, () =>
+            {
+                if (_mapView == null)
+                    return;
+
+                _targetZoom = 0f;
+                _mapView.CancelPositionTween();
+            });
+            _scrollRect = scrollRectGo.AddComponent<ScrollRect>();
             _scrollRect.scrollSensitivity = 0;  // don't scroll on mouse wheel
             _scrollRect.movementType = ScrollRect.MovementType.Unrestricted;
             _scrollRect.viewport = _scrollMask.GetRectTransform();
             _scrollRect.content = _mapView.RectTransform;
-            _scrollHandler = (_) => _mapView.ClampToMapBounds();
+            _scrollHandler = new Action<Vector2>(_ => _mapView.ClampToMapBounds());
             _scrollRect.onValueChanged.AddListener(_scrollHandler);
-            _scrollRect.OnBeginDragCallback = () =>
-            {
-                if (_mapView == null) 
-                    return;
-                
-                _targetZoom = 0f;
-                _mapView.CancelPositionTween();
-            };
             // create map controls
 
             // level select slider
@@ -199,7 +197,15 @@ namespace DynamicMaps.UI
             
             // load initial maps from path
             _mapSelectDropdown.LoadMapDefsFromPath(MapRelPath);
-            PrecacheMapLayerImages();
+            SvgUtils.Precache(_mapSelectDropdown.GetMapDefs());
+        }
+
+        // the trigger has to be added before the scroll rect: it stops a running move before the drag starts
+        private static void OnDragStart(GameObject target, Action callback)
+        {
+            var entry = new EventTrigger.Entry { eventID = EventTriggerType.BeginDrag };
+            entry.callback.AddListener(new Action<BaseEventData>(_ => callback()));
+            target.AddComponent<EventTrigger>().triggers.Add(entry);
         }
 
         private void OnDestroy()
@@ -207,7 +213,6 @@ namespace DynamicMaps.UI
             if (_scrollRect != null)
             {
                 _scrollRect.onValueChanged.RemoveListener(_scrollHandler);
-                _scrollRect.OnBeginDragCallback = null;
             }
             
             GameWorldOnDestroyPatch.OnRaidEnd -= OnRaidEnd;
@@ -310,14 +315,15 @@ namespace DynamicMaps.UI
 
         #region Show And Hide Top Level
 
+        [HideFromIl2Cpp]
         internal void OnMapScreenShow()
         {
-            if (_peekComponent is not null)
+            if (_peekComponent != null)
             {
                 _peekComponent.WasMiniMapActive = ShowingMiniMap;
                 
-                _peekComponent?.EndPeek();
-                _peekComponent?.EndMiniMap();
+                _peekComponent.EndPeek();
+                _peekComponent.EndMiniMap();
             }
 
             IsShowingMapScreen = true;
@@ -329,6 +335,7 @@ namespace DynamicMaps.UI
             Show(false);
         }
 
+        [HideFromIl2Cpp]
         internal void OnMapScreenClose()
         {
             if (_rememberMapPosition)
@@ -340,13 +347,14 @@ namespace DynamicMaps.UI
             _mapView.FlushZoom();
             IsShowingMapScreen = false;
             
-            if (_peekComponent is not null && _peekComponent.WasMiniMapActive)
+            if (_peekComponent != null && _peekComponent.WasMiniMapActive)
             {
                 _mapView.ApplyMiniMapZoom();
                 _peekComponent.BeginMiniMap();
             }
         }
 
+        [HideFromIl2Cpp]
         internal void Show(bool playAnimation)
         {
             if (!_initialized)
@@ -383,6 +391,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         internal void Hide()
         {
             _mapSelectDropdown?.TryCloseDropdown();
@@ -403,6 +412,7 @@ namespace DynamicMaps.UI
             gameObject.SetActive(false);
         }
 
+        [HideFromIl2Cpp]
         private void OnRaidEnd()
         {
             if (!BattleUIScreenShowPatch.IsAttached) return;
@@ -426,10 +436,14 @@ namespace DynamicMaps.UI
             }
 
             // reset peek and remove reference, it will be destroyed very shortly with parent object
-            _peekComponent?.EndPeek();
-            _peekComponent?.EndMiniMap();
-            
-            Destroy(_peekComponent.gameObject);
+            // (the hideout has none)
+            if (_peekComponent != null)
+            {
+                _peekComponent.EndPeek();
+                _peekComponent.EndMiniMap();
+                Destroy(_peekComponent.gameObject);
+            }
+
             _peekComponent = null;
 
             // unload map completely when raid ends, since we've removed markers
@@ -440,6 +454,7 @@ namespace DynamicMaps.UI
         
         #region Size And Positioning
 
+        [HideFromIl2Cpp]
         internal void SaveMainMapPos()
         {
             if (_rememberMapPosition)
@@ -448,6 +463,7 @@ namespace DynamicMaps.UI
             }
         }
         
+        [HideFromIl2Cpp]
         private void AdjustSizeAndPosition()
         {
             // set width and height based on inventory screen
@@ -469,6 +485,7 @@ namespace DynamicMaps.UI
             _playerPositionText.RectTransform.anchoredPosition = PlayerPositionTextOffset;
         }
 
+        [HideFromIl2Cpp]
         private void AdjustForOutOfRaid()
         {
             // adjust mask
@@ -481,6 +498,7 @@ namespace DynamicMaps.UI
             _playerPositionText.gameObject.SetActive(false);
         }
 
+        [HideFromIl2Cpp]
         private void AdjustForInRaid(bool playAnimation)
         {
             var speed = playAnimation ? 0.35f : 0f;
@@ -495,6 +513,7 @@ namespace DynamicMaps.UI
             _levelSelectSlider.gameObject.SetActive(!ShowingMiniMap);
         }
 
+        [HideFromIl2Cpp]
         private void AdjustForPeek(bool playAnimation)
         {
             var speed = playAnimation ? 0.35f : 0f;
@@ -509,6 +528,7 @@ namespace DynamicMaps.UI
             _levelSelectSlider.gameObject.SetActive(false);
         }
 
+        [HideFromIl2Cpp]
         private void AdjustForMiniMap(bool playAnimation)
         {
             var speed = playAnimation ? 0.35f : 0f;
@@ -531,6 +551,7 @@ namespace DynamicMaps.UI
             _levelSelectSlider.gameObject.SetActive(false);
         }
 
+        [HideFromIl2Cpp]
         private Vector2 ConvertEnumToScreenPos(EMiniMapPosition pos)
         {
             // 0,0 Bottom left
@@ -556,6 +577,7 @@ namespace DynamicMaps.UI
             return Vector2.zero;
         }
 
+        [HideFromIl2Cpp]
         private Vector2 ConvertEnumToScenePivot(EMiniMapPosition pos)
         {
             // Top right = neg neg
@@ -585,6 +607,7 @@ namespace DynamicMaps.UI
 
         #region Show And Hide Bottom Level
 
+        [HideFromIl2Cpp]
         private void OnShowInRaid(bool playAnimation)
         {
             if (ShowingMiniMap)
@@ -671,6 +694,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         private void OnHideInRaid()
         {
             foreach (var dynamicProvider in _dynamicMarkerProviders.Values)
@@ -688,6 +712,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         private void OnShowOutOfRaid()
         {
             AdjustForOutOfRaid();
@@ -716,6 +741,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         private void OnHideOutOfRaid()
         {
             foreach (var dynamicProvider in _dynamicMarkerProviders.Values)
@@ -737,6 +763,7 @@ namespace DynamicMaps.UI
         
         #region Map Manipulation
         
+        [HideFromIl2Cpp]
         private void OnScroll(float scrollAmount)
         {
             if (IsPeeking || ShowingMiniMap)
@@ -774,6 +801,7 @@ namespace DynamicMaps.UI
             _zoomFocusPoint = mouseRelative;
         }
         
+        [HideFromIl2Cpp]
         private void OnScrollZoomUpdate()
         {
             // Return early if there's nothing to change, this is in Update
@@ -793,6 +821,7 @@ namespace DynamicMaps.UI
             _mapView.IncrementalZoomInto(zoomDelta, _zoomFocusPoint, 0f);
         }
 
+        [HideFromIl2Cpp]
         private void OnZoomMain()
         {
             var zoomAmount = 0f;
@@ -840,6 +869,7 @@ namespace DynamicMaps.UI
             _mapView.SetMapZoom(_mapView.ZoomMain, 0f);
         }
 
+        [HideFromIl2Cpp]
         private void OnZoomMini()
         {
             var zoomAmount = 0f;
@@ -871,6 +901,7 @@ namespace DynamicMaps.UI
             _mapView.SetMapZoom(_mapView.ZoomMini, 0f, false, true);
         }
 
+        [HideFromIl2Cpp]
         private void OnCenter()
         {
             if (_centerPlayerShortcut.BetterIsDown())
@@ -891,6 +922,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         private void CenterOnPlayer(bool isMini)
         {
             var player = GameUtils.GetMainPlayer();
@@ -908,6 +940,7 @@ namespace DynamicMaps.UI
 
         #region Config and Marker Providers
 
+        [HideFromIl2Cpp]
         internal void ReadConfig()
         {
             _centerPlayerShortcut = Settings.CenterOnPlayerHotkey.Value;
@@ -942,7 +975,7 @@ namespace DynamicMaps.UI
             _transitionAnimations = Settings.MapTransitionEnabled.Value;
             _miniMapUpdateInterval = Settings.MiniMapUpdateInterval.Value;
             
-            if (_peekComponent is not null)
+            if (_peekComponent != null)
             {
                 _peekComponent.PeekShortcut = Settings.PeekShortcut.Value;
                 _peekComponent.HoldForPeek = Settings.HoldForPeek.Value;
@@ -1012,10 +1045,10 @@ namespace DynamicMaps.UI
             if (needOtherPlayerMarkers)
             {
                 var provider = GetMarkerProvider<OtherPlayersMarkerProvider>();
-                provider.ShowFriendlyPlayers = ServerConfig.AllowShowFriendlyPlayerMarkersInRaid && Settings.ShowFriendlyPlayerMarkersInRaid.Value;
-                provider.ShowEnemyPlayers = ServerConfig.AllowShowEnemyPlayerMarkersInRaid && Settings.ShowEnemyPlayerMarkersInRaid.Value;
-                provider.ShowScavs = ServerConfig.AllowShowScavMarkersInRaid && Settings.ShowScavMarkersInRaid.Value;
-                provider.ShowBosses = ServerConfig.AllowShowBossMarkersInRaid && Settings.ShowBossMarkersInRaid.Value;
+                provider.ShowFriendlyPlayers = ServerConfig.Current.AllowShowFriendlyPlayerMarkersInRaid && Settings.ShowFriendlyPlayerMarkersInRaid.Value;
+                provider.ShowEnemyPlayers = ServerConfig.Current.AllowShowEnemyPlayerMarkersInRaid && Settings.ShowEnemyPlayerMarkersInRaid.Value;
+                provider.ShowScavs = ServerConfig.Current.AllowShowScavMarkersInRaid && Settings.ShowScavMarkersInRaid.Value;
+                provider.ShowBosses = ServerConfig.Current.AllowShowBossMarkersInRaid && Settings.ShowBossMarkersInRaid.Value;
                 
                 provider.RefreshMarkers();
             }
@@ -1046,10 +1079,11 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         internal void TryAddPeekComponent(EftBattleUIScreen battleUI)
         {
             // Peek component already instantiated, return
-            if (_peekComponent is not null)
+            if (_peekComponent != null)
             {
                 return;
             }
@@ -1063,6 +1097,7 @@ namespace DynamicMaps.UI
             ReadConfig();
         }
         
+        [HideFromIl2Cpp]
         public void AddRemoveMarkerProvider<T>(bool status) where T : IDynamicMarkerProvider, new()
         {
             if (status && !_dynamicMarkerProviders.ContainsKey(typeof(T)))
@@ -1086,6 +1121,7 @@ namespace DynamicMaps.UI
             }
         }
 
+        [HideFromIl2Cpp]
         private T GetMarkerProvider<T>() where T : IDynamicMarkerProvider
         {
             if (!_dynamicMarkerProviders.ContainsKey(typeof(T)))
@@ -1100,6 +1136,7 @@ namespace DynamicMaps.UI
 
         #region Utils And Caching
 
+        [HideFromIl2Cpp]
         private float GetInRaidStartingZoom()
         {
             var startingZoom = _mapView.ZoomMin;
@@ -1108,6 +1145,7 @@ namespace DynamicMaps.UI
             return startingZoom;
         }
 
+        [HideFromIl2Cpp]
         private void ChangeMap(MapDef mapDef)
         {
             if (mapDef == null || (_mapView.CurrentMapDef == mapDef && _loadedKorean == Lang.IsKorean))
@@ -1146,26 +1184,6 @@ namespace DynamicMaps.UI
                     Plugin.Log.LogError($"Dynamic marker provider {dynamicProvider} threw exception in ChangeMap");
                     Plugin.Log.LogError($"  Exception given was: {e.Message}");
                     Plugin.Log.LogError($"  {e.StackTrace}");
-                }
-            }
-        }
-
-        private void PrecacheMapLayerImages()
-        {
-            Singleton<CommonUI>.Instance.StartCoroutine(
-                PrecacheCoroutine(_mapSelectDropdown.GetMapDefs()));
-        }
-
-        private static IEnumerator PrecacheCoroutine(IEnumerable<MapDef> mapDefs)
-        {
-            foreach (var mapDef in mapDefs)
-            {
-                foreach (var layerDef in mapDef.Layers.Values)
-                {
-                    // just load sprite to cache it, one a frame
-                    Plugin.Log.LogInfo($"Precaching sprite: {layerDef.ImagePath}");
-                    SvgUtils.GetOrLoadCachedSprite(layerDef);
-                    yield return null;
                 }
             }
         }

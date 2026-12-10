@@ -1,28 +1,32 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DynamicMaps.Data;
-using DynamicMaps.ExternalModSupport;
 using DynamicMaps.Utils;
 using EFT.UI;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace DynamicMaps.UI.Controls
 {
     public class MapSelectDropdown : MonoBehaviour
     {
+        public MapSelectDropdown(IntPtr pointer) : base(pointer) { }
+
         private static readonly HashSet<string> AcceptableExtensions = new HashSet<string>{ "json", "jsonc" };
 
+        [HideFromIl2Cpp]
         public event Action<MapDef> OnMapSelected;
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => gameObject.GetRectTransform();
 
         private DropDownBox _dropdown;
         private readonly Dictionary<string, DateTime> _writeTimes = new Dictionary<string, DateTime>();
         private readonly Dictionary<string, MapDef> _mapDefs = new Dictionary<string, MapDef>();
         private List<MapDef> _selectableMapDefs;
         private bool _listKorean;
-        private Action _unsubscribeValueChanged;
+        private Il2CppSystem.Action _unsubscribeValueChanged;
         private string _nameFilter = null;
 
         public static MapSelectDropdown Create(GameObject prefab, Transform parent)
@@ -50,11 +54,13 @@ namespace DynamicMaps.UI.Controls
             _unsubscribeValueChanged = null;
         }
 
+        [HideFromIl2Cpp]
         private void OnSelectDropdownMap(int index)
         {
             OnMapSelected?.Invoke(_selectableMapDefs[index]);
         }
 
+        [HideFromIl2Cpp]
         private void ChangeAvailableMapDefs(IEnumerable<MapDef> mapDefs)
         {
             // check if these are the same map defs as before
@@ -68,18 +74,19 @@ namespace DynamicMaps.UI.Controls
             _selectableMapDefs = mapDefs.ToList();
             _dropdown.SetLabelText(Lang.T("Select a Map", "지도 선택"));
 
-            _dropdown.Show(_selectableMapDefs.Select(def => def.LocalizedName));
+            _dropdown.Show(_selectableMapDefs.Select(def => def.LocalizedName).ToIl2CppList(), (Il2CppSystem.Func<int, bool>)null);
 
             // TODO: this references a BSG method of GInterface390
             // zzap: Show() keeps the old subscriptions, subscribe once or every list rebuild adds another callback
             if (_unsubscribeValueChanged == null)
             {
-                _unsubscribeValueChanged = _dropdown.OnValueChanged.Subscribe(OnSelectDropdownMap);
+                _unsubscribeValueChanged = _dropdown.OnValueChanged.Subscribe(new Action<int>(OnSelectDropdownMap));
             }
 
             gameObject.SetActive(_selectableMapDefs.Count > 1);
         }
 
+        [HideFromIl2Cpp]
         public void LoadMapDefsFromPath(string relPath)
         {
             var absolutePath = Path.Combine(Plugin.Path, relPath);
@@ -110,6 +117,7 @@ namespace DynamicMaps.UI.Controls
             ChangeAvailableMapDefs(FilteredMapDefs());
         }
 
+        [HideFromIl2Cpp]
         private IEnumerable<MapDef> FilteredMapDefs()
         {
             if (string.IsNullOrEmpty(_nameFilter))
@@ -117,39 +125,18 @@ namespace DynamicMaps.UI.Controls
                 return _mapDefs.Values.OrderBy(m => m.LocalizedName);
             }
 
-            // zzap: with a map swapped by MapVariants / a backport mod, show the pack made for this raid's version
-            var byName = _mapDefs.Values.Where(m => m.MapInternalNames.Contains(_nameFilter)).ToList();
-            var variant = MapVariantsSupport.GetVariant(_nameFilter);
-            var byVariant = byName.Where(m => MapVariantsSupport.Matches(m.Variant, variant)).ToList();
-            var candidates = byVariant.Count > 0 ? byVariant : byName;
-
-            return candidates
-                .OrderBy(m => VariantRank(m.Variant, variant))
-                .ThenBy(m => m.LocalizedName);
+            return _mapDefs.Values
+                .Where(m => m.MapInternalNames.Contains(_nameFilter, StringComparer.OrdinalIgnoreCase))
+                .OrderBy(m => m.LocalizedName);
         }
 
-        // exact version first, then packs for any version; with the version unknown, the original map first
-        private static int VariantRank(string packVariant, string raidVariant)
-        {
-            if (raidVariant != null && string.Equals(packVariant, raidVariant, StringComparison.OrdinalIgnoreCase))
-            {
-                return 0;
-            }
-
-            if (string.IsNullOrEmpty(packVariant)
-                || string.Equals(packVariant, MapVariantsSupport.Original, StringComparison.OrdinalIgnoreCase))
-            {
-                return raidVariant == null ? 0 : 1;
-            }
-
-            return 2;
-        }
-
+        [HideFromIl2Cpp]
         public IEnumerable<MapDef> GetMapDefs()
         {
             return _mapDefs.Values;
         }
 
+        [HideFromIl2Cpp]
         public void LoadFirstAvailableMap()
         {
             if (_selectableMapDefs.Count  == 0)
@@ -160,6 +147,7 @@ namespace DynamicMaps.UI.Controls
             OnSelectDropdownMap(0);
         }
 
+        [HideFromIl2Cpp]
         public void FilterByInternalMapName(string internalMapName)
         {
             _nameFilter = internalMapName;
@@ -172,22 +160,26 @@ namespace DynamicMaps.UI.Controls
             ChangeAvailableMapDefs(FilteredMapDefs());
         }
 
+        [HideFromIl2Cpp]
         public void ClearFilter()
         {
             _nameFilter = null;
             ChangeAvailableMapDefs(FilteredMapDefs());
         }
 
+        [HideFromIl2Cpp]
         public void OnLoadMap(MapDef mapDef)
         {
             _dropdown.UpdateValue(_selectableMapDefs.IndexOf(mapDef));
         }
 
+        [HideFromIl2Cpp]
         public bool IsDropdownOpen()
         {
             return _dropdown.CurrentState;
         }
 
+        [HideFromIl2Cpp]
         public void TryCloseDropdown()
         {
             _dropdown.Close();

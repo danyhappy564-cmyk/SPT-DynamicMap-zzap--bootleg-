@@ -1,3 +1,4 @@
+using System;
 using DynamicMaps.Utils;
 using UnityEngine;
 
@@ -5,6 +6,8 @@ namespace DynamicMaps.UI.Controls
 {
     public class CursorPositionText : AbstractTextControl
     {
+        public CursorPositionText(IntPtr pointer) : base(pointer) { }
+
         private RectTransform _mapViewTransform;
 
         public static CursorPositionText Create(GameObject parent, RectTransform mapViewTransform, float fontSize)

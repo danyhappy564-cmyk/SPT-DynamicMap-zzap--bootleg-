@@ -4,9 +4,9 @@ using System.Reflection;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Utils;
-using SPT.Reflection.Patching;
 using EFT;
 using EFT.UI;
+using EFT.UI.Screens;
 using HarmonyLib;
 
 namespace DynamicMaps.Patches
@@ -17,18 +17,18 @@ namespace DynamicMaps.Patches
         
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(EftBattleUIScreen),
+            return AccessTools.Method(typeof(BattleUIScreen<EftBattleUIScreen.EftBattleUIScreenController, EEftScreenType>),
                                       nameof(EftBattleUIScreen.Show),
                                       new Type[] { typeof(GamePlayerOwner) });
         }
 
         [PatchPostfix]
-        public static void PatchPostfix(EftBattleUIScreen __instance)
+        public static void PatchPostfix(BattleUIScreen<EftBattleUIScreen.EftBattleUIScreenController, EEftScreenType> __instance)
         {
             IsAttached = GameUtils.ShouldShowMapInRaid();
-            if (!IsAttached) return;
+            if (!IsAttached || !Il2.Is<EftBattleUIScreen>(__instance, out var battleUI)) return;
             
-            Plugin.Instance.TryAttachToBattleUIScreen(__instance);
+            Plugin.Instance.TryAttachToBattleUIScreen(battleUI);
         }
     }
 }

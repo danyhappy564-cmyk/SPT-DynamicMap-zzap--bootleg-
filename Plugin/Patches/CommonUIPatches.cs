@@ -2,9 +2,7 @@ using System.Reflection;
 using Comfort.Common;
 using DynamicMaps.Config;
 using DynamicMaps.Utils;
-using SPT.Reflection.Patching;
 using EFT.UI;
-using EFT.UI.Map;
 using HarmonyLib;
 
 namespace DynamicMaps.Patches
@@ -19,9 +17,7 @@ namespace DynamicMaps.Patches
         [PatchPostfix]
         public static void PatchPostfix(CommonUI __instance)
         {
-            var mapScreen = Traverse.Create(__instance.InventoryScreen).Field("_mapScreen").GetValue<MapScreen>();
-            
-            Plugin.Instance.TryAttachToMapScreen(mapScreen);
+            Plugin.Instance.TryAttachToMapScreen(__instance.InventoryScreen._mapScreen);
         }
     }
 }

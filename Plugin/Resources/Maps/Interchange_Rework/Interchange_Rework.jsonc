@@ -1,11 +1,10 @@
 {
-  "DisplayName": "Interchange (Rework)",
+  "DisplayName": "Interchange",
   "Author": "ZZAP",
   "AuthorLink": "https://github.com/danyhappy564-cmyk/SPT-DynamicMap-zzap--bootleg-",
   "MapInternalNames": [
     "Interchange"
   ],
-  "Variant": "backport",
   "CoordinateRotation": 180,
   "Bounds": {
     "Min": {

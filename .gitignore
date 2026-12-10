@@ -456,3 +456,6 @@ $RECYCLE.BIN/
 
 # auto generated files specific to this project
 Version.cs
+
+# maps that ship in the release archive but stay out of the repository (the artist keeps the rights)
+local-maps/

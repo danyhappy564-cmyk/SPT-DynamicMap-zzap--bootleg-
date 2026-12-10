@@ -1,20 +1,29 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using DynamicMaps.Data;
 using DynamicMaps.Utils;
 using TMPro;
+using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 
 namespace DynamicMaps.UI.Components
 {
     public class MapLabel : MonoBehaviour, ILayerBound
     {
+        public MapLabel(IntPtr pointer) : base(pointer) { }
+
+        [HideFromIl2Cpp]
         public string Text { get; protected set; }
+        [HideFromIl2Cpp]
         public string Category { get; protected set; }
 
+        [HideFromIl2Cpp]
         public TextMeshProUGUI Label { get; protected set; }
-        public RectTransform RectTransform => gameObject.transform as RectTransform;
+        [HideFromIl2Cpp]
+        public RectTransform RectTransform => gameObject.GetRectTransform();
 
         private Vector3 _position;
+        [HideFromIl2Cpp]
         public Vector3 Position
         {
             get
@@ -30,6 +39,7 @@ namespace DynamicMaps.UI.Components
         }
 
         private Color _color = Color.white;
+        [HideFromIl2Cpp]
         public Color Color
         {
             get
@@ -43,6 +53,7 @@ namespace DynamicMaps.UI.Components
             }
         }
 
+        [HideFromIl2Cpp]
         public Dictionary<LayerStatus, float> LabelAlphaLayerStatus { get; set; } = new Dictionary<LayerStatus, float>
             {
                 {LayerStatus.Hidden, 0.0f},
@@ -90,6 +101,7 @@ namespace DynamicMaps.UI.Components
             Label.text = Label.text;  // try resetting text, since it seems like if outline fails, it doesn't size properly
         }
 
+        [HideFromIl2Cpp]
         public void HandleNewLayerStatus(LayerStatus status)
         {
             Label.color = new Color(Label.color.r, Label.color.g, Label.color.b, LabelAlphaLayerStatus[status]);
