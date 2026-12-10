@@ -47,6 +47,8 @@ public class DynamicMapsServer(
         return Task.CompletedTask;
     }
     
+    // The new maps are plain copies of the Woods map. Do not pass OverrideProperties: the server copies every value of that
+    // object over the clone, and the ones left unset arrive as 0 or false (a 0x0 cell item that cannot be put on the flea).
     private void CreateNewMaps()
     {
         CreateGroundZeroMap();
@@ -68,12 +70,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Ground Zero plan map",
-                ShortName = "Ground Zero",
-                Description = "A map of Ground Zero. Ignore the fact there's two separate Ground Zero maps but they're the same. Crazy.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
@@ -103,12 +99,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Streets of Tarkov plan map",
-                ShortName = "Streets of Tarkov",
-                Description = "A map of Streets of Tarkov. Some say it's the best map, but only if you have a nasa pc.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
@@ -138,12 +128,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Reserve plan map",
-                ShortName = "Reserve",
-                Description = "A map of Reserve. For when you need to know where you are on the best map, and you think it's still 2020.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
@@ -173,12 +157,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Laboratory plan map",
-                ShortName = "Laboratory",
-                Description = "A map of Laboratory. Thank god this isn't live, or you'd never need this map because you would get head-eyes'd in 0.3 seconds off spawn.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
@@ -208,12 +186,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Lighthouse plan map",
-                ShortName = "Lighthouse",
-                Description = "A map of Lighthouse. This should help you navigate this map..oh wait. The design is so straightforward you don't really need a map. Such map design. Wow. 10/10.\n\n NOTICE: Does not include a map of the mines to Lightkeeper. Git gud.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
@@ -243,12 +215,6 @@ public class DynamicMapsServer(
             FleaPriceRoubles = 25000,
             HandbookPriceRoubles = 32500,
             HandbookParentId = "5b47574386f77428ca22b343",
-            OverrideProperties = new TemplateItemProperties
-            {
-                Name = "Labyrinth plan map",
-                ShortName = "Labyrinth",
-                Description = "A map of Labyrinth. Ignore the fact there's two separate Ground Zero maps but they're the same. Crazy.",
-            },
             Locales = new Dictionary<string, LocaleDetails>()
             {
                 {
