@@ -30,6 +30,8 @@ The full changelog (3 entries) is in the [`changelog/`](changelog/) folder, 10 p
 
 DynamicMaps for SPT 5.0, the mod that replaces the in-game map screen with a usable map.
 
+On SPT 4.1, use the [previous release (v2)](https://github.com/danyhappy564-cmyk/SPT-DynamicMap-zzap--bootleg-/releases/tag/v2). Its source is on the [`4.1` branch](https://github.com/danyhappy564-cmyk/SPT-DynamicMap-zzap--bootleg-/tree/refs/heads/4.1).
+
 - **13 maps**: Factory, Customs, Woods, Shoreline, Interchange, Reserve, Lighthouse, Streets of Tarkov, Ground Zero, Labs, Labyrinth, Icebreaker and Terminal. Includes labels, extractions, transit points, locked doors, and switches. Interchange, Lighthouse and Labs ship only the art that matches the current game terrain.
 - **Danger areas**: Interchange, Lighthouse and Terminal show minefields (red), sniper zones (orange hatching), and inaccessible areas (darkened), positioned from game data.
 - **Labs**: includes the first-floor Secret Lab and the second-floor office above the boiler room. The dark Labs raid uses the same map.
