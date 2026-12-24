@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using DynamicMaps.Data;
@@ -14,7 +15,70 @@ namespace DynamicMaps.DynamicMarkers
         private static string doorWithKeyPath = Path.Combine(Plugin.Path, "Markers/door_with_key.png");
         private static string doorWithLockPath = Path.Combine(Plugin.Path, "Markers/door_with_lock.png");
 
+        private InventoryController _inventory;
+        private Il2CppSystem.Action<AddItemEventArgs> _added;
+        private Il2CppSystem.Action<RemoveItemEventArgs> _removed;
+
         public void OnShowInRaid(MapView map)
+        {
+            WatchInventory(map);
+            UpdateDoors(map);
+        }
+
+        // zzap: from acidphantasm's 1.3.1 - picking up or dropping a key repaints its doors while the map stays open
+        private void WatchInventory(MapView map)
+        {
+            StopWatching();
+
+            _inventory = GameUtils.GetMainPlayer()?.InventoryController;
+            if (_inventory == null)
+            {
+                return;
+            }
+
+            _added = (Action<AddItemEventArgs>)(args => OnItemMoved(map, args.Item, args.Status));
+            _removed = (Action<RemoveItemEventArgs>)(args => OnItemMoved(map, args.Item, args.Status));
+            _inventory.add_AddItemEvent(_added);
+            _inventory.add_RemoveItemEvent(_removed);
+        }
+
+        private void StopWatching()
+        {
+            if (_inventory != null)
+            {
+                _inventory.remove_AddItemEvent(_added);
+                _inventory.remove_RemoveItemEvent(_removed);
+            }
+            _inventory = null;
+        }
+
+        private void OnItemMoved(MapView map, Item item, CommandStatus status)
+        {
+            if (status != CommandStatus.Succeed || item == null)
+            {
+                return;
+            }
+
+            // the game calls this from its own inventory code: a map error must not reach it
+            try
+            {
+                var moved = ItemIds(item);
+                foreach (var marker in map.GetMapMarkersByCategory("LockedDoor"))
+                {
+                    if (!string.IsNullOrWhiteSpace(marker.AssociatedItemId) && moved.Contains(marker.AssociatedItemId))
+                    {
+                        UpdateDoors(map);
+                        return;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"Locked doors could not be refreshed: {e}");
+            }
+        }
+
+        private void UpdateDoors(MapView map)
         {
             var carried = ItemIds(GameUtils.GetMainPlayer().Inventory.Equipment);
             var markers = map.GetMapMarkersByCategory("LockedDoor");
@@ -95,6 +159,7 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnDisable(MapView map)
         {
+            StopWatching();
             var markers = map.GetMapMarkersByCategory("LockedDoor");
 
             // replace all markers with yellow and with lock
@@ -112,12 +177,12 @@ namespace DynamicMaps.DynamicMarkers
 
         public void OnRaidEnd(MapView map)
         {
-            // do nothing
+            StopWatching();
         }
 
         public void OnHideInRaid(MapView map)
         {
-            // do nothing
+            StopWatching();
         }
 
         public void OnHideOutOfRaid(MapView map)

@@ -803,6 +803,28 @@
         "b": 0.00627450971,
         "a": 1.0
       }
+    },
+    {
+      "Text": "Power Station Backup Power Lever",
+      "ImagePath": "Markers/lever.png",
+      "Position": { "x": -204.0959, "y": -364.647, "z": 19.132 },
+      "Category": "Switch"
+    },
+    {
+      "Text": "Smugglers' Tunnel",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -138.53, "y": -175.11, "z": 22.50997 },
+      "Category": "Secret",
+      "ShowInRaid": false,
+      "Color": { "r": 0.1, "g": 0.6, "b": 0.6, "a": 1.0 }
+    },
+    {
+      "Text": "Station 14-4 KORD",
+      "ImagePath": "Markers/door_with_lock.png",
+      "Position": { "x": -203.899, "y": -355.383, "z": 18.637 },
+      "Category": "LockedDoor",
+      "Color": { "r": 1.0, "g": 0.921568632, "b": 0.0156862754, "a": 1.0 },
+      "AssociatedItemId": "68cc09872bdcc15c010c2668"
     }
   ]
 }

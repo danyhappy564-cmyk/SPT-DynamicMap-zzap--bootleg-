@@ -24,7 +24,7 @@
 
 ## Changelog
 
-The full changelog (3 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
+The full changelog (4 entries) is in the [`changelog/`](changelog/) folder, 10 per file (higher number = newer, latest: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). Per-release summaries: [Releases](../../releases).
 
 ## What's different
 
@@ -39,6 +39,7 @@ On SPT 4.1, use the [previous release (v2)](https://github.com/danyhappy564-cmyk
 - **Korean**: BepInEx Configuration Manager (F12) settings and map text (locations, extractions, doors, floor names). F12 언어 (Language) = 자동 (Auto) / 한국어 (Korean) / English.
 - **Bot colors by faction**: RUAF, Black Division, Raiders, Rogues, Cultists, boss followers, and Terminal civilians each get their own colors instead of the Scav color. Change them in F12's 6. 마커 색 (6. Marker Colors), or disable 세력별 색 구분 (Color bots by faction) to restore Scav colors.
 - **Maps ready up front**: map art is prepared in the background while the menu loads, so opening the map for the first time does not freeze the game.
+- **Quest pins**: the quest name is shown under each pin (story quests show the chapter name), and a pin disappears as soon as its objective is done.
 - **Reduced minimap stutter**: avoids recalculating on the same floor, saves zoom only once after adjustment ends, and draws markers separately from map art. Added a minimap update interval setting in F12.
 - Original feature documentation: [`Plugin/README.md`](Plugin/README.md).
 
@@ -49,7 +50,7 @@ On SPT 4.1, use the [previous release (v2)](https://github.com/danyhappy564-cmyk
 
 ## Installation
 
-- Extract the release's `DynamicMaps-2.0.0.zip` into the SPT folder. The client (`BepInEx/plugins/mpstark-dynamicmaps`) and server (`SPT_Runtime/user/mods/mpstark-dynamicmaps`) parts belong together.
+- Extract the release's `DynamicMaps-2.0.1.zip` into the SPT folder. The client (`BepInEx/plugins/mpstark-dynamicmaps`) and server (`SPT_Runtime/user/mods/mpstark-dynamicmaps`) parts belong together.
 - **Do not install alongside DynamicMaps-Extended** (a different edited version of the same mod; they conflict).
 
 ## Building
@@ -62,7 +63,7 @@ This also builds the client and writes `release/DynamicMaps-<version>.zip`. No g
 
 ## Original authors / Licenses
 
-- Plugin code: Michael P. Starkweather (mpstark)'s [SPT-DynamicMaps](https://github.com/mpstark/SPT-DynamicMaps), MIT ©2024 — [`Plugin/LICENSE`](Plugin/LICENSE). 1.2.x maintained by acidphantasm. Code changes in this build are also MIT.
+- Plugin code: Michael P. Starkweather (mpstark)'s [SPT-DynamicMaps](https://github.com/mpstark/SPT-DynamicMaps), MIT ©2024 — [`Plugin/LICENSE`](Plugin/LICENSE). maintained by acidphantasm since 1.2.x. Some 2.0.1 features (quest pins that disappear as soon as the objective is done, door markers that react to your keys, hiding the map behind the ESC menu) and the new Shoreline, Interchange and Lighthouse markers come from acidphantasm's [SPT-DynamicMaps](https://github.com/acidphantasm/SPT-DynamicMaps) 1.3.1 to 1.4.0. Code changes in this build are also MIT.
 - Original maps/data: TarkovData (TarkovTracker), TarkovDev (MIT ©2019 Oskar Risberg), and Shebuka map art (CC BY-NC-SA 4.0) — [`map_and_data_credits.txt`](Plugin/Resources/Maps/map_and_data_credits.txt) and each map folder's LICENSE.
 - Marker icons: [`marker_credits.txt`](Plugin/Resources/Markers/marker_credits.txt) (BTR icon by Kuromi).
 - Lighthouse and Interchange use the original DynamicMaps art (Shebuka), changing only reworked areas with data taken from game terrain; Terminal was drawn directly from the installed game's terrain. All use CC BY-NC-SA 4.0 (each folder's `LICENSE-MODIFIED BY ZZAP.md` and `zzap-LICENSE.md`). Game assets belong to their original rights holders.

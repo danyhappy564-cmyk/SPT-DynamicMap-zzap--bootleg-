@@ -257,6 +257,14 @@ namespace DynamicMaps.Utils
             return ids;
         }
         
+        /// <summary>zzap: from acidphantasm's 1.3.1 - the map stays off the Esc menu of a running raid</summary>
+        public static bool IsMenuOpenInRaid()
+        {
+            var commonUI = Comfort.Common.Singleton<EFT.UI.CommonUI>.Instance;
+            var menu = commonUI == null ? null : commonUI.MenuScreen;
+            return menu != null && menu.gameObject.activeInHierarchy && IsInRaid();
+        }
+
         public static bool ShouldShowMapInRaid()
         {
             if (!Settings.RequireMapInInventory.Value || !IsInRaid()) return true;

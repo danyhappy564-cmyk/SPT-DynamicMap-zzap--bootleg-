@@ -827,6 +827,14 @@
         "b": 0.00627450971,
         "a": 1.0
       }
+    },
+    {
+      "Text": "Passage by the Lake (Secret)",
+      "ImagePath": "Markers/exit.png",
+      "Position": { "x": -360.0, "y": -564.87, "z": 27.19 },
+      "Category": "Secret",
+      "ShowInRaid": false,
+      "Color": { "r": 0.1, "g": 0.6, "b": 0.6, "a": 1.0 }
     }
   ]
 }

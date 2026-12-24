@@ -24,7 +24,7 @@
 
 ## 변경 이력
 
-전체 변경 이력 3개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
+전체 변경 이력 4개는 [`changelog/`](changelog/) 폴더에 10개씩 나눠 있습니다 (번호가 클수록 최신, 최신 파일: [`CHANGELOG-001.md`](changelog/CHANGELOG-001.md)). 릴리즈별 요약은 [Releases](../../releases).
 
 ## 무엇이 다른가
 
@@ -39,6 +39,7 @@ SPT 4.1을 쓰시면 [이전 판(v2)](https://github.com/danyhappy564-cmyk/SPT-D
 - **한국어**: F12 설정과 지도 글자(지명·탈출구·문·층 이름). F12 "언어" = 자동 / 한국어 / English.
 - **세력별 봇 색**: RUAF·블랙 디비전·레이더·로그·사이비 교도·보스 부하·터미널 민간인을 스캐브 색 대신 각자 색으로 보여 줍니다. F12 "6. 마커 색"에서 색을 바꾸거나 "세력별 색 구분"을 끄면 원래처럼 스캐브 색.
 - **빠른 지도 그림**: 지도 그림을 메뉴가 뜰 때 뒤에서 미리 준비해, 지도를 처음 열 때 멈추지 않습니다.
+- **퀘스트 핀**: 핀 밑에 퀘스트 이름이 나옵니다(스토리 퀘스트는 장 이름). 목표를 끝내면 지도를 다시 열지 않아도 핀이 사라집니다.
 - **미니맵 끊김 줄이기**: 같은 층이면 다시 계산하지 않고, 확대가 끝난 뒤 한 번만 저장하고, 마커와 지도 그림을 따로 그립니다. F12에 미니맵 갱신 간격 설정 추가.
 - 원본 기능 설명은 [`Plugin/README.md`](Plugin/README.md).
 
@@ -49,7 +50,7 @@ SPT 4.1을 쓰시면 [이전 판(v2)](https://github.com/danyhappy564-cmyk/SPT-D
 
 ## 설치
 
-- 릴리즈의 `DynamicMaps-2.0.0.zip`을 SPT 폴더에 풀어 주세요. 클라이언트(`BepInEx/plugins/mpstark-dynamicmaps`)와 서버(`SPT_Runtime/user/mods/mpstark-dynamicmaps`)가 한 벌입니다.
+- 릴리즈의 `DynamicMaps-2.0.1.zip`을 SPT 폴더에 풀어 주세요. 클라이언트(`BepInEx/plugins/mpstark-dynamicmaps`)와 서버(`SPT_Runtime/user/mods/mpstark-dynamicmaps`)가 한 벌입니다.
 - **DynamicMaps-Extended와 같이 설치하지 마세요**(같은 모드를 고친 다른 판이라 충돌합니다).
 
 ## 직접 빌드
@@ -62,7 +63,7 @@ dotnet build Server/mpstark-dynamicmaps.csproj -c Release
 
 ## 원작자·라이선스
 
-- 플러그인 코드: Michael P. Starkweather(mpstark)의 [SPT-DynamicMaps](https://github.com/mpstark/SPT-DynamicMaps), MIT ©2024 — [`Plugin/LICENSE`](Plugin/LICENSE). 1.2.x 유지보수 acidphantasm. 이 판에서 고친 코드도 MIT.
+- 플러그인 코드: Michael P. Starkweather(mpstark)의 [SPT-DynamicMaps](https://github.com/mpstark/SPT-DynamicMaps), MIT ©2024 — [`Plugin/LICENSE`](Plugin/LICENSE). 1.2.x부터의 유지보수는 acidphantasm. 2.0.1의 일부 기능(목표를 끝낸 핀 바로 지우기, 열쇠에 따른 문 표시 바로 바꾸기, ESC 메뉴에서 지도 감추기)과 해안선·인터체인지·등대의 새 표시는 acidphantasm의 [SPT-DynamicMaps](https://github.com/acidphantasm/SPT-DynamicMaps) 1.3.1~1.4.0에서 가져왔습니다. 이 판에서 고친 코드도 MIT.
 - 원본 지도·데이터: TarkovData(TarkovTracker), TarkovDev(MIT ©2019 Oskar Risberg), Shebuka 지도 그림(CC BY-NC-SA 4.0) — [`map_and_data_credits.txt`](Plugin/Resources/Maps/map_and_data_credits.txt)와 각 지도 폴더의 LICENSE.
 - 마커 아이콘: [`marker_credits.txt`](Plugin/Resources/Markers/marker_credits.txt) (BTR 아이콘 Kuromi).
 - 등대·인터체인지는 원본 DynamicMaps 그림(Shebuka) 바탕에 리워크로 바뀐 곳만 게임 지형에서 뽑아 고친 것, 터미널은 설치된 게임 지형에서 직접 만든 것 — 모두 CC BY-NC-SA 4.0(각 폴더의 `LICENSE-MODIFIED BY ZZAP.md`·`zzap-LICENSE.md`). 게임 자산의 권리는 원권리자에게 있습니다.
